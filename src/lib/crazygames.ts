@@ -34,7 +34,7 @@ export const crazy = {
     await new Promise<void>((done) => {
       const end = () => { onEnd?.(); done(); };
       try {
-        s.ad.requestAd("midgame", { adStarted: onStart, adFinished: end, adError: end });
+        s.ad.requestAd("midgame", { adStarted: () => onStart?.(), adFinished: end, adError: end });
       } catch { end(); }
     });
   },
