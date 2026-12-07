@@ -16,6 +16,7 @@ import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as PlayBotsRouteImport } from './routes/play.bots'
 import { Route as PlayDailyRouteImport } from './routes/play.daily'
 import { Route as PlayOnlineRouteImport } from './routes/play.online'
+import { Route as ApiPublicGameFnRouteImport } from './routes/api/public/game.$fn'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +53,11 @@ const PlayOnlineRoute = PlayOnlineRouteImport.update({
   path: '/play/online',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicGameFnRoute = ApiPublicGameFnRouteImport.update({
+  id: '/api/public/game/$fn',
+  path: '/api/public/game/$fn',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/play/bots': typeof PlayBotsRoute
   '/play/daily': typeof PlayDailyRoute
   '/play/online': typeof PlayOnlineRoute
+  '/api/public/game/$fn': typeof ApiPublicGameFnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/play/bots': typeof PlayBotsRoute
   '/play/daily': typeof PlayDailyRoute
   '/play/online': typeof PlayOnlineRoute
+  '/api/public/game/$fn': typeof ApiPublicGameFnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/play/bots': typeof PlayBotsRoute
   '/play/daily': typeof PlayDailyRoute
   '/play/online': typeof PlayOnlineRoute
+  '/api/public/game/$fn': typeof ApiPublicGameFnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/play/bots'
     | '/play/daily'
     | '/play/online'
+    | '/api/public/game/$fn'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/play/bots'
     | '/play/daily'
     | '/play/online'
+    | '/api/public/game/$fn'
   id:
     | '__root__'
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/play/bots'
     | '/play/daily'
     | '/play/online'
+    | '/api/public/game/$fn'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   PlayBotsRoute: typeof PlayBotsRoute
   PlayDailyRoute: typeof PlayDailyRoute
   PlayOnlineRoute: typeof PlayOnlineRoute
+  ApiPublicGameFnRoute: typeof ApiPublicGameFnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayOnlineRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/game/$fn': {
+      id: '/api/public/game/$fn'
+      path: '/api/public/game/$fn'
+      fullPath: '/api/public/game/$fn'
+      preLoaderRoute: typeof ApiPublicGameFnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlayBotsRoute: PlayBotsRoute,
   PlayDailyRoute: PlayDailyRoute,
   PlayOnlineRoute: PlayOnlineRoute,
+  ApiPublicGameFnRoute: ApiPublicGameFnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

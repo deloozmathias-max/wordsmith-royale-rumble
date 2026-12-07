@@ -1,4 +1,6 @@
-import { sfx } from "@/lib/sfx";
+import { sfx, sfx2 } from "@/lib/sfx";
+import { music } from "@/lib/music";
+import { crazy } from "@/lib/crazygames";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ClipboardCopy, Crown, Loader2, RotateCcw, Sparkles, Swords, Target, Trophy } from "lucide-react";
@@ -85,6 +87,42 @@ export function GameView(props: Props) {
       props.onFinished();
     }
   }, [phase.kind, props]);
+
+  useEffect(() => {
+    music.setInGame(true);
+    crazy.start();
+    return () => {
+      music.setInGame(false);
+      crazy.stop();
+    };
+  }, []);
+  useEffect(() => {
+    if (phase.kind === "finished") crazy.stop();
+  }, [phase.kind]);
+
+  // 3-2-1 before each round, then GO.
+  const beepRef = useRef("");
+  const waiting = phase.kind === "countdown" || (phase.kind === "results" && phase.round < ROUNDS - 1);
+  const waitSecs = waiting ? Math.ceil(phase.msLeft / 1000) : 0;
+  const roundIdx = phase.kind === "round" ? phase.round : -1;
+  useEffect(() => {
+    const k = waiting ? `w${waitSecs}` : roundIdx >= 0 ? `r${roundIdx}` : "";
+    if (!k || beepRef.current === k) return;
+    const prev = beepRef.current;
+    beepRef.current = k;
+    if (waiting && waitSecs >= 1 && waitSecs <= 3) sfx2.count();
+    else if (roundIdx >= 0 && prev.startsWith("w")) sfx2.go();
+  }, [waiting, waitSecs, roundIdx]);
+
+  // Streak: 2+ good rounds (20+ points) in a row.
+  const streakRef = useRef(-1);
+  useEffect(() => {
+    if (phase.kind !== "results" || streakRef.current === phase.round) return;
+    streakRef.current = phase.round;
+    let n = 0;
+    for (let r = phase.round; r >= 0 && (rounds[r]?.[youId]?.total ?? 0) >= 20; r--) n++;
+    if (n >= 2) sfx2.streak(n);
+  }, [phase, rounds, youId]);
 
   const you = players.find((p) => p.id === youId);
 
@@ -354,6 +392,7 @@ function RoundStage(props: {
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
+                sfx2.key();
                 if (error) setError(null);
               }}
               placeholder="your synonym…"

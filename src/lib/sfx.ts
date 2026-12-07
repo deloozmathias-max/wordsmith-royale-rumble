@@ -37,3 +37,11 @@ export const sfx = {
   error: () => { tone(160, 0.25, "sawtooth", 0.12); tone(120, 0.3, "sawtooth", 0.1, 0.05); },
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, "triangle", 0.15, i * 0.13)),
 };
+
+/** Extra in-game sounds. */
+export const sfx2 = {
+  count: () => tone(520, 0.14, "square", 0.08),
+  go: () => { tone(784, 0.1, "square", 0.09); tone(1047, 0.22, "square", 0.09, 0.08); },
+  key: () => tone(1800 + Math.random() * 400, 0.018, "square", 0.025),
+  streak: (n: number) => [0, 1, 2].forEach((i) => tone(660 * Math.pow(1.26, i + Math.min(n, 4) - 2), 0.12, "triangle", 0.12, i * 0.07)),
+};

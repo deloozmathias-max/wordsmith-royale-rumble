@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import { crazy } from "@/lib/crazygames";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/game/SiteHeader";
 import { GameView } from "@/components/game/GameView";
@@ -73,7 +74,8 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
     toast("Playing offline — your score is saved on this device.");
   }, [playerId, playerKey, name, game.seed, players, botAnswers, daily, onScore]);
 
-  const playAgain = () => {
+  const playAgain = async () => {
+    await crazy.midgame();
     if (onPlayAgain) return onPlayAgain();
     setGame(newGame());
     setMine(Array(ROUNDS).fill(null));
