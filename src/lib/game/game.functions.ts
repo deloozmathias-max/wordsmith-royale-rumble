@@ -142,9 +142,21 @@ export const leaveLobby = createServerFn({ method: "POST" })
 
 /** Called by any client once the wait time is over: fills the lobby with bots and starts it. */
 export const startLobby = createServerFn({ method: "POST" })
-  .inputValidator((d: { lobbyId: string }) => ({ lobbyId: assertUuid(d?.lobbyId, "lobby") }))
+  .inputValidator((d: { lobbyId: string; playerId: string; playerKey: string }) => ({
+    lobbyId: assertUuid(d?.lobbyId, "lobby"),
+    playerId: assertUuid(d?.playerId, "player"),
+    playerKey: String(d?.playerKey ?? ""),
+  }))
   .handler(async ({ data }) => {
     const db = await admin();
+    await assertPlayer(db, data.playerId, data.playerKey);
+    const { data: member } = await db
+      .from("lobby_players")
+      .select("id")
+      .eq("lobby_id", data.lobbyId)
+      .eq("player_id", data.playerId)
+      .maybeSingle();
+    if (!member) throw new Error("Unauthorized");
     const { error } = await db.rpc("start_lobby", { p_lobby: data.lobbyId });
     if (error) console.error(error);
     return { ok: !error };
@@ -271,11 +283,13 @@ export type MyRank = { rank: number; total: number; games: number; best: number;
 
 /** One player's place in a leaderboard, however far down they are. Null when they have no score there. */
 export const getMyRank = createServerFn({ method: "GET" })
-  .inputValidator((d: { period: LeaderboardPeriod; playerId: string }) => ({
+  .inputValidator((d: { period: LeaderboardPeriod; playerId: string; key: string }) => ({
     period: readPeriod(d?.period),
     playerId: assertUuid(d?.playerId, "player"),
+    key: String(d?.key ?? ""),
   }))
   .handler(async ({ data }): Promise<MyRank | null> => {
+    await assertPlayer(await admin(), data.playerId, data.key);
     const { data: rows, error } = await publicClient().rpc("leaderboard_rank", { p_period: data.period, p_player: data.playerId });
     if (error) throw new Error("Rank unavailable");
     const r = rows?.[0];
@@ -352,7 +366,7 @@ export const searchPlayers = createServerFn({ method: "POST" })
     const { data: rows } = await db
       .from("player_profiles")
       .select("player_id, name, last_seen")
-      .like("name_key", `${data.query}%`)
+      .like("name_key", `${data.query.replace(/[\\%_]/g, "\\$&")}%`)
       .neq("player_id", data.playerId)
       .order("last_seen", { ascending: false })
       .limit(10);

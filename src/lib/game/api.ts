@@ -76,6 +76,7 @@ export function setFriendSafe(auth: Auth, friendId: string, add: boolean) {
 }
 
 /** Your place in a leaderboard (null when offline or unranked). */
-export function myRankSafe(period: LeaderboardPeriod, playerId: string) {
-  return tryServer(() => getMyRank({ data: { period, playerId } }));
+export function myRankSafe(period: LeaderboardPeriod, playerId: string, key: string) {
+  if (!key) return Promise.resolve(null);
+  return tryServer(() => getMyRank({ data: { period, playerId, key } }));
 }

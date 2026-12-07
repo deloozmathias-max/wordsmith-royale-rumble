@@ -60,7 +60,7 @@ function LeaderboardPage() {
   // Your own place, even far below the top 50.
   const { data: myRank } = useQuery({
     queryKey: ["my-rank", period, player?.id],
-    queryFn: () => myRankSafe(period, player!.id),
+    queryFn: () => myRankSafe(period, player!.id, player!.key),
     enabled: !!player?.id && !data.offline,
     staleTime: 15_000,
   });

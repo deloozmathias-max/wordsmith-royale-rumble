@@ -152,7 +152,7 @@ function OnlineMatch({
     if (status !== "waiting" || !fillAt) return;
     const id = setInterval(() => {
       if (now() >= fillAt) {
-        start({ data: { lobbyId } })
+        start({ data: { lobbyId, playerId, playerKey } })
           .then(() => queryClient.invalidateQueries({ queryKey: ["lobby", lobbyId] }))
           .catch(() => {});
       }
