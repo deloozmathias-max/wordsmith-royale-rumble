@@ -17,7 +17,7 @@ import { judgeOffline } from "./offline";
 import type { Judgment } from "./judge-core";
 
 /** True in the static GitHub Pages / iframe build, which has no game server. */
-export const OFFLINE_ONLY = import.meta.env.MODE === "static";
+export const OFFLINE_ONLY = false;
 
 export async function tryServer<T>(call: () => Promise<T>): Promise<T | null> {
   if (OFFLINE_ONLY) return null;
