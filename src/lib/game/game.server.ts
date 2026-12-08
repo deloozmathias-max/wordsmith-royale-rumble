@@ -90,6 +90,13 @@ export const submitBotsGame = def((d: { playerId: string; playerKey: string; nam
     const score = Math.min(MAX_GAME_SCORE, totals[you.id] ?? 0);
     // Daily Royale: only the player's first game of the day counts.
     const gameKey = data.dailyKey ? `daily:${data.playerId}:${data.dailyKey}` : `bots:${data.playerId}:${data.seed}`;
+    if (!data.dailyKey) {
+      // A real game takes ~2 minutes: count at most one vs-bots game per player per 90s,
+      // so scripted submissions cannot farm the leaderboard.
+      const since = new Date(Date.now() - 90_000).toISOString();
+      const { data: recent } = await db.from("scores").select("id").eq("player_id", data.playerId).eq("mode", "bots").gte("created_at", since).limit(1);
+      if (recent && recent.length > 0) return { score, counted: false };
+    }
     if (data.dailyKey) {
       const { data: prev } = await db.from("scores").select("score").eq("game_key", gameKey).maybeSingle();
       if (prev) return { score, counted: false };
