@@ -43,3 +43,4 @@ use the editor.
 - Friends link players by id (`friendships`), never by name; unique names live in `player_profiles` and are claimed only through the atomic `claim_name` SQL function, which releases names idle 7+ days, so renames never break friendships.
 - Daily Royale derives its seed from the UTC date (`src/lib/game/daily.ts`); the server checks the seed matches today/yesterday and stores `daily:<player>:<date>` with mode `daily`, keeping only the first game, so no daily table is needed.
 - Leaderboard windows are defined once in the SQL `leaderboard_totals` helper (service-only); `leaderboard` (top 50) and `leaderboard_rank` (one player's rank and the player count) read from it so the list and the "your place" bar always agree.
+- Win streak and unlocked titles are stored per device (`src/lib/streak.ts` via safe-storage), not in the database, so they work offline and in the static build.

@@ -1,9 +1,10 @@
 import { sfx, sfx2 } from "@/lib/sfx";
 import { music } from "@/lib/music";
 import { crazy } from "@/lib/crazygames";
+import { recordResult, titleFor, type WinStats } from "@/lib/streak";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ClipboardCopy, Crown, Loader2, RotateCcw, Sparkles, Swords, Target, Trophy } from "lucide-react";
+import { Check, ClipboardCopy, Crown, Flame, Zap, Loader2, RotateCcw, Sparkles, Swords, Target, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ShareDialog } from "@/components/game/ShareDialog";
@@ -124,6 +125,10 @@ export function GameView(props: Props) {
     if (n >= 2) sfx2.streak(n);
   }, [phase, rounds, youId]);
 
+  // Combo: good rounds (20+ points) in a row, counted up to the last finished round.
+  let combo = 0;
+  for (let r = completedRounds - 1; r >= 0 && (rounds[r]?.[youId]?.total ?? 0) >= 20; r--) combo++;
+
   const you = players.find((p) => p.id === youId);
 
   return (
@@ -151,6 +156,7 @@ export function GameView(props: Props) {
           youId={youId}
           answers={answers[phase.round] ?? {}}
           totals={totals}
+          combo={combo}
           onSubmit={props.onSubmit}
         />
       )}
@@ -283,6 +289,47 @@ function PlayerGrid({
   );
 }
 
+function ComboGauge({ combo }: { combo: number }) {
+  if (combo < 1) return null;
+  return (
+    <div className="animate-pop mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-accent/50 bg-accent/10 px-3 py-1 shadow-[0_0_16px_var(--color-accent)]">
+      <span className="flex">
+        {Array.from({ length: ROUNDS - 1 }, (_, i) => (
+          <Flame key={i} className={`size-4 ${i < combo ? "animate-pulse text-accent" : "text-muted-foreground/30"}`} />
+        ))}
+      </span>
+      <span className="text-xs font-bold uppercase tracking-wider text-accent">Combo ×{combo}</span>
+    </div>
+  );
+}
+
+function WinStreakBadge({ won }: { won: boolean }) {
+  const [stats, setStats] = useState<WinStats | null>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    setStats(recordResult(won));
+  }, [won]);
+  if (!stats) return null;
+  const t = titleFor(stats.wins);
+  return (
+    <div className="animate-pop mx-auto mt-5 flex w-fit flex-col items-center gap-1 rounded-xl border border-primary/40 bg-primary/10 px-5 py-3">
+      <span className="kicker">Your title</span>
+      <span className="font-display text-2xl font-extrabold text-primary">{t.name}</span>
+      <span className="text-sm text-muted-foreground">
+        <Flame className="mr-1 inline size-4 text-accent" />
+        Win streak {stats.streak} · best {stats.best} · {stats.wins} wins
+      </span>
+      {t.next && (
+        <span className="text-xs text-muted-foreground">
+          {t.next.wins - stats.wins} more win{t.next.wins - stats.wins === 1 ? "" : "s"} to unlock “{t.next.name}”
+        </span>
+      )}
+    </div>
+  );
+}
+
 function RoundStage(props: {
   round: number;
   word: string;
@@ -292,6 +339,7 @@ function RoundStage(props: {
   youId: string;
   answers: Record<string, Answer | null | undefined>;
   totals: Record<string, number>;
+  combo: number;
   onSubmit: Props["onSubmit"];
 }) {
   const { round, word, msLeft, elapsed, players, youId, answers } = props;
@@ -299,6 +347,7 @@ function RoundStage(props: {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState<string | null>(null);
+  const [fast, setFast] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const mine = answers[youId];
   const lockedAnswer = locked ?? mine?.answer ?? null;
@@ -334,6 +383,10 @@ function RoundStage(props: {
       if (res.ok) {
         setLocked(res.answer);
         sfx.lock();
+        if (elapsed < 3000) {
+          setFast(true);
+          sfx2.streak(2);
+        }
       } else {
         setError(res.error);
         sfx.error();
@@ -374,6 +427,7 @@ function RoundStage(props: {
             {secs}s
           </p>
         </div>
+        <ComboGauge combo={props.combo} />
         <p className="mt-8 text-sm text-muted-foreground">Type the best synonym for</p>
         <h2 className="animate-pop mt-2 break-words font-display text-6xl font-extrabold uppercase leading-none sm:text-8xl">
           {word}
@@ -384,6 +438,11 @@ function RoundStage(props: {
             <Check className="size-5 text-primary" />
             <span className="text-muted-foreground">Locked in:</span>
             <span className="font-display text-xl font-bold">{lockedAnswer}</span>
+            {fast && (
+              <span className="animate-pop flex items-center gap-1 rounded-full border border-accent/50 bg-accent/15 px-2 py-0.5 text-xs font-bold uppercase text-accent shadow-[0_0_12px_var(--color-accent)]">
+                <Zap className="size-3.5" /> Speed!
+              </span>
+            )}
           </div>
         ) : (
           <form onSubmit={submit} className="mx-auto mt-10 flex max-w-md flex-col gap-2 sm:flex-row">
@@ -575,6 +634,8 @@ function FinalStandings(props: {
           </>
         )}
       </p>
+
+      <WinStreakBadge won={yourRank === 1} />
 
       <RoundCards words={props.words} rounds={props.rounds} />
 

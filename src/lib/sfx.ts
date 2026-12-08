@@ -1,4 +1,6 @@
 // Tiny synthesized sound effects (Web Audio, no files). Failures are silent.
+// Each effect ducks the background music so it stays audible.
+import { music } from "./music";
 let ctx: AudioContext | null = null;
 function ac(): AudioContext | null {
   try {
@@ -16,6 +18,7 @@ function ac(): AudioContext | null {
 function tone(freq: number, dur: number, type: OscillatorType = "sine", vol = 0.15, delay = 0) {
   const c = ac();
   if (!c) return;
+  music.duck(delay + dur + 0.1);
   try {
     const t = c.currentTime + delay;
     const o = c.createOscillator();
