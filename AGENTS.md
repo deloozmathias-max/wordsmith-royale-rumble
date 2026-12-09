@@ -44,3 +44,4 @@ use the editor.
 - Daily Royale derives its seed from the UTC date (`src/lib/game/daily.ts`); the server checks the seed matches today/yesterday and stores `daily:<player>:<date>` with mode `daily`, keeping only the first game, so no daily table is needed.
 - Leaderboard windows are defined once in the SQL `leaderboard_totals` helper (service-only); `leaderboard` (top 50) and `leaderboard_rank` (one player's rank and the player count) read from it so the list and the "your place" bar always agree.
 - Win streak and unlocked titles are stored per device (`src/lib/streak.ts` via safe-storage), not in the database, so they work offline and in the static build.
+- vs-bots leaderboard games use a server-picked seed signed into a ticket (`startBotsGame`, HMAC from the service key, min real game duration); challenge/offline seeds still play but never count, so nobody can choose easy words or fake a game.

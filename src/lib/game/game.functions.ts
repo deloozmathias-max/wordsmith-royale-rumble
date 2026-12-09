@@ -9,6 +9,9 @@ export const getServerTime = createServerFn({ method: "GET" }).handler(() => imp
 export const judgeSynonym = createServerFn({ method: "POST" })
   .inputValidator((d: In<"judgeSynonym">) => d)
   .handler(({ data }) => impl.judgeSynonym.h({ data: impl.judgeSynonym.v(data) }));
+export const startBotsGame = createServerFn({ method: "POST" })
+  .inputValidator((d: In<"startBotsGame">) => d)
+  .handler(({ data }) => impl.startBotsGame.h({ data: impl.startBotsGame.v(data) }));
 export const submitBotsGame = createServerFn({ method: "POST" })
   .inputValidator((d: In<"submitBotsGame">) => d)
   .handler(({ data }) => impl.submitBotsGame.h({ data: impl.submitBotsGame.v(data) }));

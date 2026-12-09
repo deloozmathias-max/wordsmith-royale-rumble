@@ -1,16 +1,16 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { crazy } from "@/lib/crazygames";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/game/SiteHeader";
 import { GameView } from "@/components/game/GameView";
 import { COUNTDOWN_MS, ROUNDS, botAnswersByRound, makeBots, pickWords, scoreGame, type Answer, type Player } from "@/lib/game/engine";
-import { judgeSafe, submitBotsGameSafe } from "@/lib/game/api";
+import { judgeSafe, startBotsGameSafe, submitBotsGameSafe } from "@/lib/game/api";
 import { saveLocalScore } from "@/lib/game/offline";
 import { newSeed } from "@/lib/game/challenge";
 
-function newGame(fixedSeed?: number) {
+function newGame(fixedSeed?: number, ticket?: string) {
   const seed = fixedSeed ?? newSeed();
-  return { seed, words: pickWords(seed), bots: makeBots(seed, 9), startsAt: Date.now() + COUNTDOWN_MS };
+  return { seed, ticket, words: pickWords(seed), bots: makeBots(seed, 9), startsAt: Date.now() + COUNTDOWN_MS };
 }
 
 type Props = {
@@ -29,6 +29,19 @@ type Props = {
 /** A 10-player game against 9 seeded bots, scored by the server (or on this device when offline). */
 export function BotsGame({ playerId, playerKey, name, seed, challenge = null, daily = null, onPlayAgain, onScore }: Props) {
   const [game, setGame] = useState(() => newGame(seed));
+  // Random games ask the server for a signed seed so the score can reach the leaderboard.
+  const needsTicket = seed === undefined && !!playerKey;
+  const [ready, setReady] = useState(!needsTicket);
+  const startRandom = useCallback(async () => {
+    setReady(false);
+    const t = await startBotsGameSafe(playerId, playerKey);
+    setGame(t ? newGame(t.seed, t.ticket) : newGame());
+    setReady(true);
+  }, [playerId, playerKey]);
+  useEffect(() => {
+    if (needsTicket) void startRandom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [mine, setMine] = useState<(Answer | null)[]>(() => Array(ROUNDS).fill(null));
   const [finalScore, setFinalScore] = useState<number | null>(null);
   const [scoreNote, setScoreNote] = useState<string | null>(null);
@@ -59,10 +72,12 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
       answers: m.map((a) => a?.answer ?? null),
       ms: m.map((a) => a?.ms ?? null),
       ...(daily ? { dailyKey: daily.key } : {}),
+      ...(game.ticket ? { ticket: game.ticket } : {}),
     });
     if (res) {
       setFinalScore(res.score);
-      if (res.counted === false) setScoreNote("Only your first Daily Royale of the day counts — this one wasn't added.");
+      if (res.counted === false)
+        setScoreNote(daily ? "Only your first Daily Royale of the day counts — this one wasn't added." : "This game wasn't added to the leaderboard.");
       onScore?.(res.score);
       return;
     }
@@ -72,12 +87,13 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
     saveLocalScore({ playerId, name, score: local, mode: daily ? "daily" : "bots" });
     onScore?.(local);
     toast("Playing offline — your score is saved on this device.");
-  }, [playerId, playerKey, name, game.seed, players, botAnswers, daily, onScore]);
+  }, [playerId, playerKey, name, game.seed, game.ticket, players, botAnswers, daily, onScore]);
 
   const playAgain = async () => {
     await crazy.midgame();
     if (onPlayAgain) return onPlayAgain();
-    setGame(newGame());
+    if (needsTicket) await startRandom();
+    else setGame(newGame());
     setMine(Array(ROUNDS).fill(null));
     setFinalScore(null);
   };
@@ -85,6 +101,9 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
   return (
     <div className="arena-bg min-h-screen">
       <SiteHeader />
+      {!ready ? (
+        <p className="p-10 text-center text-muted-foreground">Setting up your game…</p>
+      ) : (
       <GameView
         key={game.seed}
         modeLabel={daily ? `Daily Royale #${daily.number}` : challenge ? `Challenge from ${challenge.challenger ?? "a friend"}` : "vs Bots"}
@@ -103,6 +122,7 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
         finalScore={finalScore}
         onPlayAgain={playAgain}
       />
+      )}
     </div>
   );
 }

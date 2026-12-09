@@ -55,8 +55,43 @@ export const judgeSynonym = def((d: { word: string; answer: string }) => {
     return { word: d.word.slice(0, 40), answer: d.answer.slice(0, 60) };
   }, async ({ data }) => judgeAnswer(data.word, data.answer));
 
+// ---- Server-issued vs-bots games --------------------------------------------
+// Leaderboard games use a seed chosen by the server and signed into a ticket, so nobody can
+// pick easy words or replay a known game. The ticket also proves when the game started.
+const MIN_GAME_MS = 100_000;
+const MAX_GAME_MS = 2 * 60 * 60_000;
+
+async function hmac(text: string): Promise<string> {
+  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!secret) throw new Error("Server misconfigured");
+  const enc = new TextEncoder();
+  const k = await crypto.subtle.importKey("raw", enc.encode(`bots-ticket:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", k, enc.encode(text));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function ticketValid(ticket: string, playerId: string, seed: number): Promise<boolean> {
+  const [s, t, sig] = ticket.split(".");
+  const issuedAt = Number(t);
+  if (Number(s) !== seed || !Number.isFinite(issuedAt) || !sig) return false;
+  const age = Date.now() - issuedAt;
+  if (age < MIN_GAME_MS || age > MAX_GAME_MS) return false;
+  return sig === (await hmac(`${playerId}:${seed}:${issuedAt}`));
+}
+
+/** Starts a vs-bots game: the server picks the seed and signs it for this player. */
+export const startBotsGame = def((d: { playerId: string; playerKey: string }) => ({
+    playerId: assertUuid(d?.playerId, "player"),
+    playerKey: readKey(d?.playerKey),
+  }), async ({ data }) => {
+    await assertPlayer(await admin(), data.playerId, data.playerKey);
+    const seed = Math.floor(Math.random() * 2_000_000_000);
+    const issuedAt = Date.now();
+    return { seed, ticket: `${seed}.${issuedAt}.${await hmac(`${data.playerId}:${seed}:${issuedAt}`)}` };
+  });
+
 /** Records a finished vs-bots game. The server replays the game to compute the score. */
-export const submitBotsGame = def((d: { playerId: string; playerKey: string; name: string; seed: number; answers: (string | null)[]; ms: (number | null)[]; dailyKey?: string }) => {
+export const submitBotsGame = def((d: { playerId: string; playerKey: string; name: string; seed: number; answers: (string | null)[]; ms: (number | null)[]; dailyKey?: string; ticket?: string }) => {
     assertUuid(d?.playerId, "player");
     if (!Number.isInteger(d.seed)) throw new Error("Invalid seed");
     const dailyKey = typeof d.dailyKey === "string" ? d.dailyKey.slice(0, 10) : null;
@@ -70,6 +105,7 @@ export const submitBotsGame = def((d: { playerId: string; playerKey: string; nam
       answers: d.answers.map((a) => (typeof a === "string" ? a.slice(0, 40) : null)),
       ms: d.ms.map((m) => (typeof m === "number" ? Math.max(0, Math.min(ROUND_MS, Math.round(m))) : 0)),
       dailyKey,
+      ticket: typeof d.ticket === "string" ? d.ticket.slice(0, 120) : "",
     };
   }, async ({ data }) => {
     const db = await admin();
@@ -91,6 +127,9 @@ export const submitBotsGame = def((d: { playerId: string; playerKey: string; nam
     // Daily Royale: only the player's first game of the day counts.
     const gameKey = data.dailyKey ? `daily:${data.playerId}:${data.dailyKey}` : `bots:${data.playerId}:${data.seed}`;
     if (!data.dailyKey) {
+      // Only server-issued games that lasted as long as a real game reach the leaderboard
+      // (challenge links and offline games use their own seed, so they are not counted).
+      if (!(await ticketValid(data.ticket, data.playerId, data.seed))) return { score, counted: false };
       // A real game takes ~2 minutes: count at most one vs-bots game per player per 90s,
       // so scripted submissions cannot farm the leaderboard.
       const since = new Date(Date.now() - 90_000).toISOString();
@@ -392,5 +431,5 @@ export const setFriend = def((d: Auth & { friendId: string; add: boolean }) => (
     return { ok: true };
   });
 
-export const impl = { registerPlayer, getServerTime, judgeSynonym, submitBotsGame, joinMatchmaking, leaveLobby, startLobby, submitOnlineAnswer, finishOnlineGame, getLeaderboard, getMyRank, getLobbyState, claimName, searchPlayers, listFriends, setFriend };
+export const impl = { registerPlayer, startBotsGame, getServerTime, judgeSynonym, submitBotsGame, joinMatchmaking, leaveLobby, startLobby, submitOnlineAnswer, finishOnlineGame, getLeaderboard, getMyRank, getLobbyState, claimName, searchPlayers, listFriends, setFriend };
 export type ImplName = keyof typeof impl;

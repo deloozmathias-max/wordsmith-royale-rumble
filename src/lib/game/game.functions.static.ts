@@ -24,6 +24,7 @@ function call<K extends keyof typeof real>(name: K): (typeof real)[K] {
 export const registerPlayer = call("registerPlayer");
 export const getServerTime = call("getServerTime");
 export const judgeSynonym = call("judgeSynonym");
+export const startBotsGame = call("startBotsGame");
 export const submitBotsGame = call("submitBotsGame");
 export const joinMatchmaking = call("joinMatchmaking");
 export const leaveLobby = call("leaveLobby");

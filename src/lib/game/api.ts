@@ -10,6 +10,7 @@ import {
   judgeSynonym,
   registerPlayer,
   submitBotsGame,
+  startBotsGame,
   type LeaderboardRow,
 } from "@/lib/game/game.functions";
 import type { LeaderboardPeriod } from "./daily";
@@ -46,8 +47,14 @@ export function submitBotsGameSafe(data: {
   answers: (string | null)[];
   ms: (number | null)[];
   dailyKey?: string;
+  ticket?: string;
 }) {
   return tryServer(() => submitBotsGame({ data }));
+}
+
+/** A server-picked vs-bots game (seed + signed ticket); null when offline. */
+export function startBotsGameSafe(playerId: string, playerKey: string) {
+  return tryServer(() => startBotsGame({ data: { playerId, playerKey } }));
 }
 
 export type LeaderboardResult = { rows: LeaderboardRow[]; error: string | null; offline: boolean };
