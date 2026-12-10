@@ -34,9 +34,9 @@ export function newSeed(rand: () => number = Math.random): number {
 
 export const TIER_EMOJI: Record<number, string> = { 3: "🟩", 2: "🟨", 1: "🟧", 0: "⬛" };
 
-/** One square per round (🟩 Perfect · 🟨 Good · 🟧 Fair · ⬛ miss), ✨ after a unique answer. */
+/** One square per round, ✨ for unique answers and 🌟 for the Golden Synonym. */
 export function resultGrid(rounds: (RoundScore | undefined)[]): string {
-  return rounds.map((r) => `${TIER_EMOJI[r?.answer ? r.tier : 0] ?? "⬛"}${r?.unique ? "✨" : ""}`).join(" ");
+  return rounds.map((r) => `${TIER_EMOJI[r?.answer ? r.tier : 0] ?? "⬛"}${r?.unique ? "✨" : ""}${r?.golden ? "🌟" : ""}`).join(" ");
 }
 
 export type Verdict = "beat" | "tied" | "lost";
@@ -55,6 +55,8 @@ export function buildResultText(o: {
   challenge?: { challenger: string | null; targetScore: number | null } | null;
   /** Daily Royale number, when this was the daily game. */
   daily?: number;
+  playerTitle?: string;
+  winStreak?: number;
 }): string {
   const title = o.daily ? `Synonym Royale Daily #${o.daily}` : "Synonym Royale";
   const lines = [
@@ -67,6 +69,7 @@ export function buildResultText(o: {
     const v = verdict(o.score, t);
     lines.push(v === "beat" ? `Beat ${who} ${t} ✅` : v === "tied" ? `Tied ${who} ${t} 🤝` : `Fell short of ${who} ${t} ❌`);
   }
+  if (o.playerTitle) lines.push(`🏆 ${o.playerTitle} · 🔥 ${o.winStreak ?? 0} win streak`);
   lines.push(o.daily ? `Same 5 words for everyone today: ${o.link}` : `Can you beat me? ${o.link}`);
   return lines.join("\n");
 }

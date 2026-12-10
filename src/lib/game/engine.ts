@@ -7,9 +7,10 @@ export const ROUND_MS = 20_000;
 export const RESULTS_MS = 7_000;
 export const COUNTDOWN_MS = 5_000;
 export const UNIQUE_BONUS = 10;
+export const GOLDEN_BONUS = 15;
 export const TIER_POINTS: Record<number, number> = { 0: 0, 1: 10, 2: 20, 3: 30 };
 export const TIER_LABEL: Record<number, string> = { 0: "Miss", 1: "Fair", 2: "Good", 3: "Perfect" };
-export const MAX_GAME_SCORE = ROUNDS * (30 + UNIQUE_BONUS);
+export const MAX_GAME_SCORE = ROUNDS * (30 + UNIQUE_BONUS + GOLDEN_BONUS);
 
 export type Phase =
   | { kind: "countdown"; msLeft: number }
@@ -36,6 +37,16 @@ export function gameEndsAt(startsAt: number) {
 export function pickWords(seed: number): string[] {
   const rand = mulberry32(hashSeed("words", seed));
   return shuffle(WORDS.map((w) => w.word), rand).slice(0, ROUNDS);
+}
+
+/** One deterministic top-tier synonym per round hides a +15 bonus. */
+export function goldenSynonyms(seed: number, words: string[]): (string | null)[] {
+  return words.map((word, round) => {
+    const entry = WORDS.find((w) => w.word === word);
+    if (!entry) return null;
+    const rand = mulberry32(hashSeed("golden", seed, round));
+    return entry.best[Math.floor(rand() * entry.best.length)] ?? null;
+  });
 }
 
 const BOT_NAMES = [
@@ -75,14 +86,16 @@ export function botAnswer(seed: number, botId: string, round: number, word: stri
   return { answer, tier, ms };
 }
 
-export type RoundScore = { answer: string | null; tier: number; base: number; unique: boolean; total: number; ms: number | null };
+export type RoundScore = { answer: string | null; tier: number; base: number; unique: boolean; golden?: boolean; total: number; ms: number | null };
 
-/** Scores one round. Unique bonus: valid answer nobody else in the round typed. */
-export function scoreRound(answers: Record<string, Answer | null | undefined>): Record<string, RoundScore> {
+/** Scores one round. Unique and golden bonuses only apply to valid answers. */
+export function scoreRound(answers: Record<string, Answer | null | undefined>, golden: string | null = null): Record<string, RoundScore> {
+  const answerKey = (s: string) => normalizeAnswer(s).replace(/[\s-]/g, "");
+  const goldenKey = golden ? answerKey(golden) : null;
   const counts = new Map<string, number>();
   for (const a of Object.values(answers)) {
     if (a && a.tier > 0) {
-      const k = normalizeAnswer(a.answer).replace(/[\s-]/g, "");
+      const k = answerKey(a.answer);
       counts.set(k, (counts.get(k) ?? 0) + 1);
     }
   }
@@ -93,20 +106,33 @@ export function scoreRound(answers: Record<string, Answer | null | undefined>): 
       continue;
     }
     const base = TIER_POINTS[a.tier] ?? 0;
-    const k = normalizeAnswer(a.answer).replace(/[\s-]/g, "");
+    const k = answerKey(a.answer);
     const unique = a.tier > 0 && counts.get(k) === 1;
-    out[pid] = { answer: a.answer, tier: a.tier, base, unique, total: base + (unique ? UNIQUE_BONUS : 0), ms: a.ms };
+    const isGolden = a.tier > 0 && k === goldenKey;
+    out[pid] = {
+      answer: a.answer,
+      tier: a.tier,
+      base,
+      unique,
+      golden: isGolden,
+      total: base + (unique ? UNIQUE_BONUS : 0) + (isGolden ? GOLDEN_BONUS : 0),
+      ms: a.ms,
+    };
   }
   return out;
 }
 
 /** Full-game totals. answersByRound[round][playerId]. */
-export function scoreGame(players: Player[], answersByRound: Record<string, Answer | null | undefined>[]) {
+export function scoreGame(
+  players: Player[],
+  answersByRound: Record<string, Answer | null | undefined>[],
+  golden: (string | null)[] = [],
+) {
   const totals: Record<string, number> = Object.fromEntries(players.map((p) => [p.id, 0]));
-  const rounds = answersByRound.map((round) => {
+  const rounds = answersByRound.map((round, roundIndex) => {
     const filled: Record<string, Answer | null | undefined> = {};
     for (const p of players) filled[p.id] = round[p.id] ?? null;
-    const s = scoreRound(filled);
+    const s = scoreRound(filled, golden[roundIndex] ?? null);
     for (const p of players) totals[p.id] = (totals[p.id] ?? 0) + (s[p.id]?.total ?? 0);
     return s;
   });

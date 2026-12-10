@@ -11,6 +11,7 @@ import {
   ROUND_MS,
   MAX_GAME_SCORE,
   botAnswersByRound,
+  goldenSynonyms,
   makeBots,
   pickWords,
   scoreGame,
@@ -122,7 +123,7 @@ export const submitBotsGame = def((d: { playerId: string; playerKey: string; nam
       const j = await judgeAnswer(word, raw);
       slot[you.id] = j.ok ? { answer: j.answer, tier: j.tier, ms: data.ms[r] ?? 0 } : null;
     }
-    const { totals } = scoreGame([you, ...bots], byRound);
+    const { totals } = scoreGame([you, ...bots], byRound, goldenSynonyms(data.seed, words));
     const score = Math.min(MAX_GAME_SCORE, totals[you.id] ?? 0);
     // Daily Royale: only the player's first game of the day counts.
     const gameKey = data.dailyKey ? `daily:${data.playerId}:${data.dailyKey}` : `bots:${data.playerId}:${data.seed}`;
@@ -264,7 +265,7 @@ export const finishOnlineGame = def((d: { lobbyId: string; playerId: string; pla
     const words = lobby.words as string[];
     const byRound = botAnswersByRound(lobby.seed, bots, words) as Record<string, Answer | null>[];
     for (const a of answers ?? []) if (byRound[a.round]) byRound[a.round]![a.player_id] = { answer: a.answer, tier: a.tier, ms: a.ms };
-    const { totals } = scoreGame([...humans, ...bots], byRound);
+    const { totals } = scoreGame([...humans, ...bots], byRound, goldenSynonyms(lobby.seed, words));
     const score = totals[data.playerId] ?? 0;
     if (Date.now() >= gameEndsAt(new Date(lobby.starts_at).getTime()) - RESULTS_MS) {
       await db.from("scores").upsert(

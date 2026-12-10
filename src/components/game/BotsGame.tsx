@@ -3,7 +3,7 @@ import { crazy } from "@/lib/crazygames";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/game/SiteHeader";
 import { GameView } from "@/components/game/GameView";
-import { COUNTDOWN_MS, ROUNDS, botAnswersByRound, makeBots, pickWords, scoreGame, type Answer, type Player } from "@/lib/game/engine";
+import { COUNTDOWN_MS, ROUNDS, botAnswersByRound, goldenSynonyms, makeBots, pickWords, scoreGame, type Answer, type Player } from "@/lib/game/engine";
 import { judgeSafe, startBotsGameSafe, submitBotsGameSafe } from "@/lib/game/api";
 import { saveLocalScore } from "@/lib/game/offline";
 import { newSeed } from "@/lib/game/challenge";
@@ -82,12 +82,16 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
       return;
     }
     // Offline: score the game here and keep it on this device.
-    const local = scoreGame(players, botAnswers.map((r, i) => ({ ...r, [playerId]: m[i] }))).totals[playerId] ?? 0;
+    const local = scoreGame(
+      players,
+      botAnswers.map((r, i) => ({ ...r, [playerId]: m[i] })),
+      goldenSynonyms(game.seed, game.words),
+    ).totals[playerId] ?? 0;
     setFinalScore(local);
     saveLocalScore({ playerId, name, score: local, mode: daily ? "daily" : "bots" });
     onScore?.(local);
     toast("Playing offline — your score is saved on this device.");
-  }, [playerId, playerKey, name, game.seed, game.ticket, players, botAnswers, daily, onScore]);
+  }, [playerId, playerKey, name, game.seed, game.words, game.ticket, players, botAnswers, daily, onScore]);
 
   const playAgain = async () => {
     await crazy.midgame();
@@ -96,6 +100,7 @@ export function BotsGame({ playerId, playerKey, name, seed, challenge = null, da
     else setGame(newGame());
     setMine(Array(ROUNDS).fill(null));
     setFinalScore(null);
+    setScoreNote(null);
   };
 
   return (

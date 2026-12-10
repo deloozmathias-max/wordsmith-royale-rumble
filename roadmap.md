@@ -1,4 +1,5 @@
 # Current request
+- [x] Retro parallax background, prominent Play Again, richer Share Score, Golden Synonym bonus, and 25 extra target words.
 - [x] Daily Royale mode (same words for everyone each day, one try, own leaderboard tab, shareable result).
 - [x] Leaderboard: always show your own rank and score, even far below the top 50.
 - [ ] Hide the Lovable badge — blocked: the platform requires an editor role on a Pro plan or higher.

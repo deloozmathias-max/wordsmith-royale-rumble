@@ -146,6 +146,12 @@
       linear-gradient(90deg, oklch(1 0 0 / 3.5%) 1px, transparent 1px);
     background-size: auto, auto, 44px 44px, 44px 44px;
   }
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .arena-bg {
+      /* Fixed grid and glows create a lightweight retro parallax behind scrolling content. */
+      background-attachment: fixed;
+    }
+  }
   .panel {
     background-color: var(--color-card);
     border: 1px solid var(--color-border);

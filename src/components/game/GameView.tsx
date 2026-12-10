@@ -15,6 +15,7 @@ import {
   ROUNDS,
   ROUND_MS,
   TIER_LABEL,
+  goldenSynonyms,
   phaseAt,
   rankPlayers,
   scoreGame,
@@ -24,6 +25,7 @@ import {
   type RoundScore,
 } from "@/lib/game/engine";
 import { validateSynonym } from "@/lib/game/filter";
+import { normalizeAnswer } from "@/lib/game/words";
 
 export type SubmitResult = { ok: true; answer: string; tier: number } | { ok: false; error: string };
 
@@ -75,9 +77,10 @@ export function GameView(props: Props) {
   const completedRounds =
     phase.kind === "finished" ? ROUNDS : phase.kind === "results" ? phase.round + 1 : phase.kind === "round" ? phase.round : 0;
 
+  const golden = useMemo(() => goldenSynonyms(props.seed, words), [props.seed, words]);
   const { totals, rounds } = useMemo(
-    () => scoreGame(players, answers.slice(0, completedRounds)),
-    [players, answers, completedRounds],
+    () => scoreGame(players, answers.slice(0, completedRounds), golden),
+    [players, answers, completedRounds, golden],
   );
 
   const finishedRef = useRef(false);
@@ -157,6 +160,7 @@ export function GameView(props: Props) {
           answers={answers[phase.round] ?? {}}
           totals={totals}
           combo={combo}
+          golden={golden[phase.round] ?? null}
           onSubmit={props.onSubmit}
         />
       )}
@@ -169,6 +173,7 @@ export function GameView(props: Props) {
           players={players}
           youId={youId}
           answers={answers[phase.round] ?? {}}
+          golden={golden[phase.round] ?? null}
         />
       )}
 
@@ -240,7 +245,8 @@ function Countdown({ msLeft, players, youId }: { msLeft: number; players: Player
       </p>
       <p className="mt-4 max-w-sm text-muted-foreground">
         5 rounds · 20 seconds each. Better synonyms score more — and nobody else picking yours earns{" "}
-        <span className="font-semibold text-accent">+10</span>.
+        <span className="font-semibold text-accent">+10</span>. Each round also hides a{" "}
+        <span className="font-semibold text-gold">Golden Synonym +15</span>.
       </p>
       <div className="mt-10 w-full">
         <PlayerGrid players={players} youId={youId} />
@@ -303,14 +309,16 @@ function ComboGauge({ combo }: { combo: number }) {
   );
 }
 
-function WinStreakBadge({ won }: { won: boolean }) {
+function WinStreakBadge({ won, onRecorded }: { won: boolean; onRecorded: (stats: WinStats) => void }) {
   const [stats, setStats] = useState<WinStats | null>(null);
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
-    setStats(recordResult(won));
-  }, [won]);
+    const next = recordResult(won);
+    setStats(next);
+    onRecorded(next);
+  }, [won, onRecorded]);
   if (!stats) return null;
   const t = titleFor(stats.wins);
   return (
@@ -340,6 +348,7 @@ function RoundStage(props: {
   answers: Record<string, Answer | null | undefined>;
   totals: Record<string, number>;
   combo: number;
+  golden: string | null;
   onSubmit: Props["onSubmit"];
 }) {
   const { round, word, msLeft, elapsed, players, youId, answers } = props;
@@ -351,6 +360,8 @@ function RoundStage(props: {
   const inputRef = useRef<HTMLInputElement>(null);
   const mine = answers[youId];
   const lockedAnswer = locked ?? mine?.answer ?? null;
+  const isGolden = !!lockedAnswer && !!props.golden &&
+    normalizeAnswer(lockedAnswer).replace(/[\s-]/g, "") === normalizeAnswer(props.golden).replace(/[\s-]/g, "");
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -434,10 +445,10 @@ function RoundStage(props: {
         </h2>
 
         {lockedAnswer ? (
-          <div className="animate-pop mx-auto mt-10 flex max-w-md items-center justify-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-5 py-4">
-            <Check className="size-5 text-primary" />
-            <span className="text-muted-foreground">Locked in:</span>
-            <span className="font-display text-xl font-bold">{lockedAnswer}</span>
+          <div className={`animate-pop mx-auto mt-10 flex max-w-md flex-wrap items-center justify-center gap-3 rounded-xl border px-5 py-4 ${isGolden ? "border-gold/60 bg-gold/10 shadow-[0_0_24px_var(--color-gold)]" : "border-primary/40 bg-primary/10"}`}>
+            {isGolden ? <Sparkles className="size-5 text-gold" /> : <Check className="size-5 text-primary" />}
+            <span className={isGolden ? "font-bold text-gold" : "text-muted-foreground"}>{isGolden ? "Golden Synonym +15:" : "Locked in:"}</span>
+            <span className={`font-display text-xl font-bold ${isGolden ? "text-gold" : ""}`}>{lockedAnswer}</span>
             {fast && (
               <span className="animate-pop flex items-center gap-1 rounded-full border border-accent/50 bg-accent/15 px-2 py-0.5 text-xs font-bold uppercase text-accent shadow-[0_0_12px_var(--color-accent)]">
                 <Zap className="size-3.5" /> Speed!
@@ -494,13 +505,14 @@ function RoundResults(props: {
   players: Player[];
   youId: string;
   answers: Record<string, Answer | null | undefined>;
+  golden: string | null;
 }) {
   const { round, word, players, youId, answers } = props;
   const scores = useMemo(() => {
     const filled: Record<string, Answer | null> = {};
     for (const p of players) filled[p.id] = answers[p.id] ?? null;
-    return scoreRound(filled);
-  }, [players, answers]);
+    return scoreRound(filled, props.golden);
+  }, [players, answers, props.golden]);
   const sorted = [...players].sort(
     (a, b) =>
       (scores[b.id]?.total ?? 0) - (scores[a.id]?.total ?? 0) || (scores[a.id]?.ms ?? 1e9) - (scores[b.id]?.ms ?? 1e9),
@@ -547,6 +559,11 @@ function RoundResults(props: {
                     <Sparkles className="size-3" /> Unique +10
                   </span>
                 )}
+                {s.golden && (
+                  <span className="flex items-center gap-1 rounded-full border border-gold/50 bg-gold/10 px-2 py-0.5 text-xs font-semibold text-gold">
+                    <Sparkles className="size-3" /> Golden +15
+                  </span>
+                )}
               </span>
               <span className="tabular w-12 text-right text-lg font-bold text-primary">+{s.total}</span>
             </li>
@@ -578,6 +595,7 @@ function FinalStandings(props: {
   const dailyLink = useDailyLink();
   const [shareOpen, setShareOpen] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
+  const [shareStats, setShareStats] = useState<WinStats | null>(null);
   const ranked = rankPlayers(players, totals);
   const yourRank = ranked.findIndex((p) => p.id === youId) + 1;
   const podium = ranked.slice(0, 3);
@@ -600,6 +618,7 @@ function FinalStandings(props: {
     link: daily ? dailyLink() : link,
     challenge: props.challenge,
     ...(daily ? { daily: daily.number } : {}),
+    ...(shareStats ? { playerTitle: titleFor(shareStats.wins).name, winStreak: shareStats.streak } : {}),
   });
 
   async function copyResult() {
@@ -635,7 +654,7 @@ function FinalStandings(props: {
         )}
       </p>
 
-      <WinStreakBadge won={yourRank === 1} />
+      <WinStreakBadge won={yourRank === 1} onRecorded={setShareStats} />
 
       <RoundCards words={props.words} rounds={props.rounds} />
 
@@ -678,16 +697,16 @@ function FinalStandings(props: {
       </ol>
 
       <div className="mx-auto mt-8 grid max-w-md gap-3 sm:grid-cols-2">
+        <Button variant="hero" size="xl" className="sm:col-span-2" onClick={props.onPlayAgain}>
+          <RotateCcw /> {daily ? "Play vs Bots" : "Play Again — New Words"}
+        </Button>
         {!daily && (
-          <Button variant="hero" size="xl" onClick={() => setShareOpen(true)} disabled={props.finalScore === null}>
+          <Button variant="arena" size="xl" onClick={() => setShareOpen(true)} disabled={props.finalScore === null}>
             <Swords /> Challenge a Friend
           </Button>
         )}
-        <Button variant="arena" size="xl" onClick={copyResult} disabled={props.finalScore === null}>
-          <ClipboardCopy /> Copy Result
-        </Button>
-        <Button variant="arena" size="xl" onClick={props.onPlayAgain}>
-          <RotateCcw /> {daily ? "Play vs Bots" : "Play again"}
+        <Button variant="arena" size="xl" onClick={copyResult} disabled={props.finalScore === null || !shareStats}>
+          <ClipboardCopy /> Share Score
         </Button>
         <Button variant={daily ? "hero" : "arena"} size="xl" asChild>
           <Link to="/leaderboard" search={{ period: daily ? "royale" : "daily" }}>
@@ -750,7 +769,7 @@ function RoundCards({ words, rounds }: { words: string[]; rounds: (RoundScore | 
           return (
             <li
               key={i}
-              className={`animate-rise flex flex-col items-center gap-1 rounded-xl border px-2 py-3 ${CARD_TONE[tier]} ${i === ROUNDS - 1 ? "col-span-2 sm:col-span-1" : ""}`}
+              className={`animate-rise flex flex-col items-center gap-1 rounded-xl border px-2 py-3 ${r?.golden ? "border-gold/60 bg-gold/10" : CARD_TONE[tier]} ${i === ROUNDS - 1 ? "col-span-2 sm:col-span-1" : ""}`}
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Round {i + 1}</span>
@@ -764,6 +783,11 @@ function RoundCards({ words, rounds }: { words: string[]; rounds: (RoundScore | 
               {r?.unique && (
                 <span className="flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-bold text-accent">
                   <Sparkles className="size-3" /> UNIQUE +10
+                </span>
+              )}
+              {r?.golden && (
+                <span className="flex items-center gap-1 rounded-full border border-gold/50 bg-gold/10 px-2 py-0.5 text-[10px] font-bold text-gold">
+                  <Sparkles className="size-3" /> GOLDEN +15
                 </span>
               )}
             </li>
