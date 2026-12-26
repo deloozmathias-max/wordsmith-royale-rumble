@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { FullscreenButton } from "@/components/game/FullscreenButton";
 import { MusicButton } from "@/components/game/MusicButton";
+import { ArenaScene } from "@/components/game/ArcadeEffects";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -147,8 +148,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ArenaScene />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <div className="arcade-content"><Outlet /></div>
       <MusicButton />
       <FullscreenButton />
       <Toaster theme="dark" position="top-center" />

@@ -97,6 +97,10 @@
   --tier-0: oklch(0.55 0.02 262);
   --glow: 0 0 0 1px oklch(0.91 0.2 127 / 40%), 0 10px 40px -8px oklch(0.91 0.2 127 / 45%);
   --elevation: 0 1px 0 0 oklch(1 0 0 / 6%) inset, 0 20px 50px -24px oklch(0 0 0 / 70%);
+  --arena-cyan: oklch(0.8 0.12 205);
+  --arena-violet: oklch(0.62 0.2 300);
+  --arena-shadow: oklch(0.08 0.02 262 / 75%);
+  --arena-energy: var(--primary);
   --chart-1: oklch(0.91 0.2 127);
   --chart-2: oklch(0.8 0.12 205);
   --chart-3: oklch(0.84 0.13 85);
@@ -153,7 +157,7 @@
       0 var(--parallax-y, 0px);
   }
   .panel {
-    background-color: var(--color-card);
+    background-color: color-mix(in oklch, var(--color-card) 94%, transparent);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-2xl);
     box-shadow: var(--shadow-card);
@@ -186,4 +190,78 @@
 @keyframes blink {
   0%, 100% { opacity: 0.25; }
   50% { opacity: 1; }
+}
+
+/* Lightweight synthwave stage. No WebGL context, asset download, or JS frame loop. */
+.arcade-content { position: relative; z-index: 1; overflow-x: clip; }
+.arcade-scene { position: fixed; inset: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% 43%, color-mix(in oklch, var(--arena-violet) 20%, transparent), transparent 65%); }
+.arcade-orb { position: absolute; left: 50%; top: 18%; width: min(42vw, 420px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, calc(var(--parallax-y, 0px) * -0.15)); background: repeating-linear-gradient(0deg, transparent 0 9px, var(--background) 9px 12px), linear-gradient(var(--gold), var(--accent), var(--arena-violet)); opacity: .16; box-shadow: 0 0 100px color-mix(in oklch, var(--accent) 20%, transparent); }
+.arcade-horizon { position: absolute; top: 55%; width: 100%; height: 2px; background: var(--arena-energy); box-shadow: 0 0 30px 5px color-mix(in oklch, var(--arena-energy) 30%, transparent); opacity: .45; transition: background 1s, box-shadow 1s; }
+.arcade-floor-wrap { position: absolute; inset: 55% -30% -30%; perspective: 460px; }
+.arcade-floor { position: absolute; inset: -80% 0 -40%; transform: rotateX(62deg); transform-origin: 50% 0; background-image: linear-gradient(color-mix(in oklch, var(--arena-energy) 24%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklch, var(--arena-cyan) 20%, transparent) 1px, transparent 1px); background-size: 70px 70px; animation: arena-travel 6s linear infinite; mask-image: linear-gradient(transparent, var(--foreground) 18%, var(--foreground) 70%, transparent); }
+.arcade-pillars { position: absolute; inset: 0; perspective: 800px; }
+.arcade-pillars i { position: absolute; bottom: 18%; left: calc(50% + var(--side) * (24% + var(--i) * 3%)); width: clamp(10px, 2vw, 32px); height: calc(100px + var(--i) * 25px); border: 1px solid color-mix(in oklch, var(--arena-cyan) 40%, transparent); background: linear-gradient(90deg, color-mix(in oklch, var(--arena-violet) 16%, transparent), transparent); box-shadow: 8px 5px 0 color-mix(in oklch, var(--arena-violet) 12%, transparent), 0 0 18px color-mix(in oklch, var(--arena-cyan) 12%, transparent); transform: rotateY(-20deg) rotateX(4deg); animation: pillar-float 7s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.8s); }
+.arcade-mote { position: absolute; width: 3px; height: 3px; background: var(--arena-cyan); box-shadow: 0 0 8px var(--arena-cyan); opacity: .35; animation: mote-drift 9s ease-in-out infinite alternate; }
+.arcade-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 30%, color-mix(in oklch, var(--background) 85%, transparent)); }
+[data-arena-energy="combo"] { --arena-energy: var(--gold); }
+[data-arena-energy="danger"] { --arena-energy: var(--destructive); }
+[data-arena-energy="combo"] .arcade-horizon { opacity: .8; }
+[data-arena-energy="danger"] .arcade-horizon { animation: danger-glow 1s ease-in-out infinite alternate; }
+.arcade-stage { border-top-color: color-mix(in oklch, var(--primary) 50%, var(--border)); box-shadow: 0 6px 0 var(--surface), 0 7px 0 var(--border), 0 35px 70px -30px var(--arena-shadow); }
+.arcade-word { text-shadow: 0 2px 0 var(--secondary), 0 4px 0 var(--secondary), 0 6px 0 var(--surface), 0 12px 24px var(--arena-shadow); }
+.arcade-player, .arcade-button { transition: transform .22s ease, box-shadow .22s ease; box-shadow: 0 3px 0 var(--arena-shadow), inset 0 1px 0 color-mix(in oklch, var(--foreground) 9%, transparent); }
+.arcade-button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--arena-shadow); }
+.arcade-combo { border-color: color-mix(in oklch, var(--gold) 60%, transparent); animation: combo-glow 2s ease-in-out infinite alternate; }
+.arcade-urgent { border-color: var(--destructive); box-shadow: 0 6px 0 var(--surface), 0 0 38px color-mix(in oklch, var(--destructive) 25%, transparent); }
+.arcade-urgent .arcade-word { animation: danger-glow 1s ease-in-out infinite alternate; }
+.arcade-shake-a { animation: arcade-shake-a .32s ease-out; }
+.arcade-shake-b { animation: arcade-shake-b .32s ease-out; }
+.arcade-impact { position: absolute; inset: 0; border: 2px solid var(--destructive); border-radius: inherit; pointer-events: none; animation: impact-fade .45s ease-out both; }
+.arcade-round-results { animation: round-impact .4s ease-out; }
+.arcade-combo-impact { animation: arcade-shake-a .32s ease-out; }
+.score-burst { position: absolute; left: 50%; top: 58%; z-index: 5; pointer-events: none; color: var(--primary); }
+.score-burst-gold { color: var(--gold); }
+.burst-particle { position: absolute; width: 6px; height: 9px; border-radius: 1px; background: currentColor; opacity: 0; animation: particle-burst 1.25s ease-out var(--delay) both; }
+.burst-particle:nth-child(3n) { color: var(--arena-cyan); }
+.burst-particle:nth-child(4n) { color: var(--accent); }
+.score-burst-gold .burst-particle { color: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.score-popups { position: absolute; width: 260px; left: -130px; top: -30px; text-align: center; }
+.score-popups span { position: absolute; inset-inline: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; text-shadow: 0 2px 5px var(--background); opacity: 0; animation: score-float 1.6s ease-out both; }
+.score-burst-celebration { top: 100px; }
+.score-burst-celebration .burst-particle { animation-duration: 2.5s; }
+.arcade-podium { perspective: 850px; padding: 0 12px 12px; }
+.podium-entry { animation: podium-arrive .7s cubic-bezier(.2,.8,.2,1) both; }
+.podium-block { position: relative; transform: rotateX(6deg) rotateY(-8deg); transform-style: preserve-3d; background: linear-gradient(135deg, color-mix(in oklch, var(--podium-tone, var(--silver)) 15%, var(--surface)), var(--surface)); border-color: color-mix(in oklch, var(--podium-tone, var(--silver)) 40%, transparent); box-shadow: 10px 8px 0 var(--arena-shadow), 0 24px 30px -15px var(--arena-shadow); }
+.podium-block::before { content: ""; position: absolute; top: -9px; left: -1px; right: -1px; height: 9px; background: color-mix(in oklch, var(--podium-tone, var(--silver)) 30%, var(--surface)); transform: skewX(-35deg); transform-origin: bottom; border: 1px solid color-mix(in oklch, var(--podium-tone, var(--silver)) 45%, transparent); }
+.podium-place-1 { --podium-tone: var(--gold); }
+.podium-place-2 { --podium-tone: var(--silver); }
+.podium-place-3 { --podium-tone: var(--bronze); }
+@media (hover: hover) and (pointer: fine) {
+  .arcade-player:hover { transform: perspective(600px) rotateX(4deg) rotateY(-3deg) translateY(-3px); box-shadow: 0 7px 0 var(--arena-shadow), 0 0 18px color-mix(in oklch, var(--primary) 12%, transparent); }
+  .arcade-button:hover { transform: perspective(600px) rotateX(5deg) translateY(-2px); box-shadow: 0 5px 0 var(--arena-shadow), 0 0 24px color-mix(in oklch, var(--primary) 25%, transparent); }
+}
+@keyframes arena-travel { to { background-position: 0 70px; } }
+@keyframes pillar-float { to { translate: 0 -18px; } }
+@keyframes mote-drift { to { transform: translate(12px, -40px); opacity: .1; } }
+@keyframes danger-glow { to { opacity: .6; } }
+@keyframes combo-glow { to { box-shadow: 0 6px 0 var(--surface), 0 0 32px color-mix(in oklch, var(--gold) 25%, transparent); } }
+@keyframes arcade-shake-a { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+@keyframes arcade-shake-b { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+@keyframes round-impact { 25% { transform: translateY(2px); } }
+@keyframes impact-fade { from { opacity: .7; } to { opacity: 0; } }
+@keyframes particle-burst { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); } }
+@keyframes score-float { 0% { opacity: 0; transform: translateY(10px) scale(.8); } 15%, 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-100px) scale(1.05); } }
+@keyframes podium-arrive { from { opacity: 0; transform: translateY(35px) rotateX(-12deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+@media (max-width: 640px) {
+  .arcade-pillars i:nth-child(n+5), .arcade-mote:nth-of-type(n+10) { display: none; }
+  .arcade-floor-wrap { perspective: 320px; }
+  .arcade-word { text-shadow: 0 3px 0 var(--secondary), 0 8px 16px var(--arena-shadow); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .arcade-floor, .arcade-pillars i, .arcade-mote, .arcade-horizon, .arcade-word { animation: none !important; }
+  .score-burst, .arcade-impact { display: none; }
+  .arcade-player:hover, .arcade-button:hover { transform: none; }
+  .arena-bg { background-position: 50% -10%, 100% 100%, 0 0, 0 0; }
+  .arcade-orb { transform: translateX(-50%); }
 }

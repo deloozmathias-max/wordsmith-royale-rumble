@@ -8,6 +8,7 @@ import { Check, ClipboardCopy, Crown, Flame, Zap, Loader2, RotateCcw, Sparkles, 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ShareDialog } from "@/components/game/ShareDialog";
+import { ScoreBurst } from "@/components/game/ArcadeEffects";
 import { useChallengeLink, useDailyLink } from "@/hooks/use-challenge-link";
 import { copyText } from "@/lib/clipboard";
 import { buildResultText, verdict } from "@/lib/game/challenge";
@@ -131,6 +132,12 @@ export function GameView(props: Props) {
   // Combo: good rounds (20+ points) in a row, counted up to the last finished round.
   let combo = 0;
   for (let r = completedRounds - 1; r >= 0 && (rounds[r]?.[youId]?.total ?? 0) >= 20; r--) combo++;
+
+  const danger = phase.kind === "round" && phase.msLeft < 5000;
+  useEffect(() => {
+    document.documentElement.dataset["arenaEnergy"] = danger ? "danger" : combo >= 2 ? "combo" : "calm";
+    return () => { delete document.documentElement.dataset["arenaEnergy"]; };
+  }, [danger, combo]);
 
   const you = players.find((p) => p.id === youId);
 
@@ -274,7 +281,7 @@ function PlayerGrid({
         return (
           <li
             key={p.id}
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${
+            className={`arcade-player flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${
               isYou ? "border-primary/50 bg-primary/5" : "border-border bg-surface"
             }`}
           >
@@ -357,6 +364,8 @@ function RoundStage(props: {
   const [busy, setBusy] = useState(false);
   const [locked, setLocked] = useState<string | null>(null);
   const [fast, setFast] = useState(false);
+  const [acceptedTier, setAcceptedTier] = useState(0);
+  const [shake, setShake] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const mine = answers[youId];
   const lockedAnswer = locked ?? mine?.answer ?? null;
@@ -383,6 +392,7 @@ function RoundStage(props: {
     if (busy || lockedAnswer) return;
     const v = validateSynonym(text);
     if (!v.ok) {
+      setShake((n) => n + 1);
       setError(v.error);
       sfx.error();
       return;
@@ -393,16 +403,20 @@ function RoundStage(props: {
       const res = await props.onSubmit(round, v.value, elapsed);
       if (res.ok) {
         setLocked(res.answer);
+        setAcceptedTier(res.tier);
+        if (res.tier === 0) setShake((n) => n + 1);
         sfx.lock();
         if (elapsed < 3000) {
           setFast(true);
           sfx2.streak(2);
         }
       } else {
+        setShake((n) => n + 1);
         setError(res.error);
         sfx.error();
       }
     } catch {
+      setShake((n) => n + 1);
       sfx.error();
       setError("Couldn't send your answer. Try again.");
     } finally {
@@ -422,8 +436,10 @@ function RoundStage(props: {
   const lockedCount = players.filter((p) => status(p) === "locked").length;
 
   return (
-    <div className="animate-rise">
-      <section className="panel relative overflow-hidden px-5 py-8 text-center sm:px-10 sm:py-12">
+    <div className={props.combo >= 3 ? "arcade-combo-impact" : "animate-rise"}>
+      <section className={`panel arcade-stage relative px-5 py-8 text-center sm:px-10 sm:py-12 ${urgent ? "arcade-urgent" : ""} ${props.combo >= 2 ? "arcade-combo" : ""} ${shake ? shake % 2 ? "arcade-shake-a" : "arcade-shake-b" : ""}`}>
+        {shake > 0 && <div key={shake} className="arcade-impact" aria-hidden="true" />}
+        {acceptedTier > 0 && locked && <ScoreBurst golden={isGolden} labels={[`+${acceptedTier * 10}`, ...(isGolden ? ["+15 GOLDEN"] : []), ...(fast ? ["⚡ SPEED!"] : [])]} />}
         <div className="absolute inset-x-0 top-0 h-1 bg-secondary">
           <div
             className={`h-full transition-[width] duration-100 ease-linear ${urgent ? "bg-destructive" : "bg-primary"}`}
@@ -440,7 +456,7 @@ function RoundStage(props: {
         </div>
         <ComboGauge combo={props.combo} />
         <p className="mt-8 text-sm text-muted-foreground">Type the best synonym for</p>
-        <h2 className="animate-pop mt-2 break-words font-display text-6xl font-extrabold uppercase leading-none sm:text-8xl">
+        <h2 className="arcade-word animate-pop mt-2 break-words font-display text-6xl font-extrabold uppercase leading-none sm:text-8xl">
           {word}
         </h2>
 
@@ -518,9 +534,11 @@ function RoundResults(props: {
       (scores[b.id]?.total ?? 0) - (scores[a.id]?.total ?? 0) || (scores[a.id]?.ms ?? 1e9) - (scores[b.id]?.ms ?? 1e9),
   );
   const last = round === ROUNDS - 1;
+  const mine = scores[youId];
 
   return (
-    <div className="animate-rise">
+    <div className="animate-rise arcade-round-results relative">
+      {mine && mine.total > 0 && <ScoreBurst golden={!!mine.golden} labels={[`+${mine.base}`, ...(mine.unique ? ["+10 UNIQUE"] : []), ...(mine.golden ? ["+15 GOLDEN"] : [])]} />}
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="kicker">Round {round + 1} results</p>
@@ -627,7 +645,8 @@ function FinalStandings(props: {
   }
 
   return (
-    <div className="animate-rise pt-4 text-center">
+    <div className="animate-rise relative pt-4 text-center">
+      <ScoreBurst golden={yourRank === 1} celebration />
       <p className="kicker">Game over</p>
       <h2 className="mt-2 font-display text-5xl font-extrabold sm:text-6xl">
         {yourRank === 1 ? (
@@ -662,18 +681,18 @@ function FinalStandings(props: {
         <ChallengeVerdict score={props.finalScore} target={target} challenger={props.challenge?.challenger ?? null} />
       )}
 
-      <div className="mx-auto mt-10 grid max-w-md grid-cols-3 items-end gap-3">
+      <div className="arcade-podium mx-auto mt-10 grid max-w-md grid-cols-3 items-end gap-3">
         {order.map((idx) => {
           const p = podium[idx];
           if (!p) return <div key={idx} />;
           return (
-            <div key={p.id} className="flex flex-col items-center gap-2">
+            <div key={p.id} className="podium-entry flex min-w-0 flex-col items-center gap-2" style={{ animationDelay: `${idx * 140}ms` }}>
               {idx === 0 && <Crown className="size-6 text-gold" />}
               <span className={`max-w-full truncate text-sm font-semibold ${p.id === youId ? "text-primary" : ""}`}>
                 {p.name}
               </span>
               <div
-                className={`flex w-full flex-col items-center justify-start rounded-t-xl border border-b-0 border-border bg-surface pt-3 ${heights[idx]}`}
+                className={`podium-block podium-place-${idx + 1} flex w-full flex-col items-center justify-start rounded-t-xl border border-b-0 border-border bg-surface pt-3 ${heights[idx]}`}
               >
                 <span className={`font-display text-3xl font-extrabold ${medal[idx]}`}>{idx + 1}</span>
                 <span className="tabular text-sm text-muted-foreground">{totals[p.id]}</span>
@@ -769,7 +788,7 @@ function RoundCards({ words, rounds }: { words: string[]; rounds: (RoundScore | 
           return (
             <li
               key={i}
-              className={`animate-rise flex flex-col items-center gap-1 rounded-xl border px-2 py-3 ${r?.golden ? "border-gold/60 bg-gold/10" : CARD_TONE[tier]} ${i === ROUNDS - 1 ? "col-span-2 sm:col-span-1" : ""}`}
+              className={`arcade-player animate-rise flex flex-col items-center gap-1 rounded-xl border px-2 py-3 ${r?.golden ? "border-gold/60 bg-gold/10" : CARD_TONE[tier]} ${i === ROUNDS - 1 ? "col-span-2 sm:col-span-1" : ""}`}
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Round {i + 1}</span>
