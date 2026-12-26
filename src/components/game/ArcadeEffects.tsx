@@ -6,6 +6,13 @@ export function ArenaScene() {
     <div className="arcade-scene" aria-hidden="true">
       <div className="arcade-orb" />
       <div className="arcade-horizon" />
+      <div className="arcade-orbits"><i /><i /><i /></div>
+      <div className="arcade-beams"><i /><i /></div>
+      <div className="arcade-crystals">
+        {Array.from({ length: 6 }, (_, i) => (
+          <span key={i} style={{ left: `${i % 2 ? 88 - i : 4 + i}%`, top: `${18 + i * 11}%`, animationDelay: `${-i * 1.3}s` }}><i /><i /><i /></span>
+        ))}
+      </div>
       <div className="arcade-floor-wrap"><div className="arcade-floor" /></div>
       <div className="arcade-pillars">
         {Array.from({ length: 8 }, (_, i) => (
