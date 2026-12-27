@@ -1,7 +1,7 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { Bot, CalendarDays, Globe2, Sparkles, Swords, Timer, Users } from "lucide-react";
-import { SiteHeader } from "@/components/game/SiteHeader";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, Bot, CalendarDays, Gamepad2, Globe2, Settings2, Sparkles, Swords, Timer, Trophy, Users } from "lucide-react";
+import { loadStats, titleFor, type WinStats } from "@/lib/streak";
 import { NameField } from "@/components/game/NameField";
 import { ShareDialog } from "@/components/game/ShareDialog";
 import { Button } from "@/components/ui/button";
@@ -65,155 +65,116 @@ function Home() {
     setChallenge({ seed, link: challengeLink({ seed, challenger: n }) });
   }
 
+  const [zone, setZone] = useState<"play" | "scores" | "profile" | "rules" | null>(null);
+  const [stats, setStats] = useState<WinStats | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const lastZone = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { setStats(loadStats()); }, []);
+  useEffect(() => {
+    if (zone) heading.current?.focus({ preventScroll: true });
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && zone) {
+        setZone(null);
+        lastZone.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [zone]);
+  const back = () => { setZone(null); lastZone.current?.focus({ preventScroll: true }); };
+  const zones = [
+    { id: "play", label: "Play", hint: "Enter the arena", icon: Gamepad2 },
+    { id: "scores", label: "Leaderboard", hint: "Chase the crown", icon: Trophy },
+    { id: "profile", label: "Player & Friends", hint: "Your arcade identity", icon: Users },
+    { id: "rules", label: "Rules & Sound", hint: "Get ready to win", icon: Settings2 },
+  ] as const;
+
   return (
-    <div className="arena-bg min-h-screen">
-      <SiteHeader />
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:pt-16">
-        <section className="animate-rise">
-          <p className="kicker">10 players · 5 rounds · 20 seconds</p>
-          <h1 className="mt-4 font-display text-[3.4rem] font-extrabold leading-[0.88] sm:text-[6.5rem]">
-            Say it
-            <br />
-            <span className="text-outline">differently.</span>
-            <br />
-            <span className="text-primary">Win it.</span>
-          </h1>
-          <p className="mt-6 max-w-lg text-lg text-muted-foreground">
-            One English word appears. Type the sharpest synonym before the clock runs out. Pick one nobody else thought
-            of and grab a <span className="font-semibold text-accent">+10 uniqueness bonus</span>.
-          </p>
-        </section>
-
-        <section className="panel animate-rise mt-10 grid gap-8 p-5 sm:p-8 md:grid-cols-[1fr_1.2fr]" style={{ animationDelay: "80ms" }}>
-          <NameField
-            initial={player?.name ?? ""}
-            error={error}
-            onChange={(v) => {
-              setDraft(v);
-              setError(null);
-            }}
-            onUseSuggestion={(v) => {
-              setDraft(v);
-              setError(null);
-            }}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <ModeCard
-              icon={<Bot className="size-5" />}
-              title="Play vs Bots"
-              text="Start instantly against 9 AI players."
-              cta="Play now"
-              primary
-              onClick={() => go("/play/bots")}
-            />
-            <ModeCard
-              icon={<Globe2 className="size-5" />}
-              title="Online"
-              text="Match with real players. Empty seats fill with bots."
-              cta="Find a match"
-              onClick={() => go("/play/online")}
-            />
-            <button
-              type="button"
-              onClick={() => go("/play/daily")}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-primary/50 bg-primary/10 px-5 py-4 text-left transition-all hover:border-primary active:scale-[0.98] sm:col-span-2"
-            >
-              <span className="flex items-center gap-3">
-                <CalendarDays className="size-5 text-primary" />
-                <span>
-                  <span className="block font-display text-lg font-bold">
-                    Daily Royale <span className="text-primary">#{dailyNumber(dailyKey())}</span>
-                  </span>
-                  <span className="block text-sm text-muted-foreground">Same 5 words for everyone today. One try.</span>
-                </span>
-              </span>
-              <span className="font-display font-bold text-primary transition-transform group-hover:translate-x-1">→</span>
-            </button>
-            <button
-              type="button"
-              onClick={makeChallenge}
-              className="group flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-5 py-4 text-left transition-all hover:border-accent active:scale-[0.98] sm:col-span-2"
-            >
-              <span className="flex items-center gap-3">
-                <Swords className="size-5 text-accent" />
-                <span>
-                  <span className="block font-display text-lg font-bold">Challenge a Friend</span>
-                  <span className="block text-sm text-muted-foreground">Send a link: same 5 words, same bots.</span>
-                </span>
-              </span>
-              <span className="font-display font-bold text-accent transition-transform group-hover:translate-x-1">→</span>
-            </button>
+    <div className="cabinet-home min-h-screen">
+      <main className={`cabinet-world ${zone ? "cabinet-world-close" : ""}`}>
+        <div className="cabinet-status"><span className="cabinet-live" /> SYNONYM ROYALE <span>FREE TO PLAY · NO SIGN-UP</span></div>
+        <div className="cabinet-platform" aria-hidden="true" />
+        <div className={`cabinet-machine ${zone ? "cabinet-zoomed" : ""}`}>
+          <div className="cabinet-side" aria-hidden="true"><span>SR</span></div>
+          <div className="cabinet-marquee">
+            <p className="kicker">THE WORD BATTLE ARCADE</p>
+            <h1>SYNONYM <span>ROYALE</span></h1>
+            <div className="cabinet-marquee-line" aria-hidden="true" />
           </div>
-        </section>
-
-        <ShareDialog
-          open={!!challenge}
-          onOpenChange={(o) => !o && setChallenge(null)}
-          title="Challenge a Friend"
-          description="Send this link. Your friend plays the exact same 5 words against the same 9 bots — then compare scores."
-          text={challenge?.link ?? ""}
-        >
-          <Button
-            variant="arena"
-            onClick={() => challenge && navigate({ to: "/play/bots", search: { seed: challenge.seed } })}
-          >
-            <Bot /> Play these words now
-          </Button>
-        </ShareDialog>
-
-        <section className="mt-12 grid gap-3 sm:grid-cols-3">
-          <Rule icon={<Timer className="size-5" />} title="20 seconds" text="Each round shows one word. Lock in a single synonym." />
-          <Rule
-            icon={<Users className="size-5" />}
-            title="Quality counts"
-            text="Perfect 30 · Good 20 · Fair 10. Off-target words score 0."
-          />
-          <Rule
-            icon={<Sparkles className="size-5" />}
-            title="Be unique"
-            text="Nobody else in the round chose your word? +10 bonus."
-          />
-        </section>
+          <div className="cabinet-bezel">
+            <section className="cabinet-screen" aria-label="Arcade menu">
+              <div className="cabinet-scanlines" aria-hidden="true" />
+              {!zone ? (
+                <div className="cabinet-overview">
+                  <p className="kicker text-primary">10 PLAYERS · 5 ROUNDS · ONE CHAMPION</p>
+                  <h2 className="mt-5 font-display text-4xl font-extrabold sm:text-5xl">Say it differently.<br /><span className="text-primary">Win it.</span></h2>
+                  <p className="mt-3 text-sm text-muted-foreground">Choose a zone. Step into the arcade.</p>
+                  <div className="cabinet-zones">
+                    {zones.map(({ id, label, hint, icon: Icon }) => (
+                      <button key={id} type="button" className={`cabinet-zone cabinet-zone-${id}`} onClick={(event) => { lastZone.current = event.currentTarget; setZone(id); }}>
+                        <Icon className="size-7" /><span><strong>{label}</strong><small>{hint}</small></span><ArrowUpRight className="size-4" />
+                      </button>
+                    ))}
+                  </div>
+                  <p className="cabinet-insert">YOUR NEXT HIGH SCORE STARTS HERE</p>
+                </div>
+              ) : (
+                <div className="cabinet-detail" key={zone}>
+                  <div className="flex items-center justify-between gap-3 border-b border-primary/20 pb-4">
+                    <Button variant="ghost" onClick={back}><ArrowLeft /> Back</Button>
+                    <span className="kicker text-primary">{zone === "play" ? "SELECT YOUR BATTLE" : zone === "scores" ? "HALL OF FAME" : zone === "profile" ? "PLAYER STATION" : "ARCADE MANUAL"}</span>
+                  </div>
+                  <h2 ref={heading} tabIndex={-1} className="mt-5 font-display text-3xl font-extrabold outline-hidden">{zones.find((item) => item.id === zone)?.label}</h2>
+                  {zone === "play" && <>
+                    <div className="mt-5"><NameField initial={name} error={error} onChange={(v) => { setDraft(v); setError(null); }} onUseSuggestion={(v) => { setDraft(v); setError(null); }} /></div>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <ModeCard icon={<Bot />} title="Play vs Bots" text="Start instantly against 9 bots." cta="Play now" primary onClick={() => go("/play/bots")} />
+                      <ModeCard icon={<Globe2 />} title="Online" text="Real players. Bots fill empty seats." cta="Find a match" onClick={() => go("/play/online")} />
+                      <ModeCard icon={<CalendarDays />} title={`Daily Royale #${dailyNumber(dailyKey())}`} text="Same 5 words for everyone. One try." cta="Today's challenge" onClick={() => go("/play/daily")} />
+                      <ModeCard icon={<Swords />} title="Challenge a Friend" text="Same words, same bots. Who wins?" cta="Create a link" onClick={makeChallenge} />
+                    </div>
+                  </>}
+                  {zone === "scores" && <div className="mt-5 grid gap-3">
+                    <p className="mb-2 text-muted-foreground">Pick a leaderboard and find your place among the word masters.</p>
+                    {([{ period: "all", label: "All-Time", hint: "Every game. Every point." }, { period: "weekly", label: "Weekly", hint: "This week's champions." }, { period: "daily", label: "Today", hint: "Today's highest scores." }, { period: "royale", label: "Daily Royale", hint: "Same words. A fair fight." }] as const).map((item) => <Button key={item.period} asChild variant="arena" className="h-auto justify-between whitespace-normal p-4 text-left"><Link to="/leaderboard" search={{ period: item.period }}><span><strong className="block text-lg">{item.label}</strong><small className="font-normal text-muted-foreground">{item.hint}</small></span><Trophy /></Link></Button>)}
+                  </div>}
+                  {zone === "profile" && <div className="mt-5 grid gap-5">
+                    <NameField initial={name} error={error} onChange={(v) => { setDraft(v); setError(null); }} onUseSuggestion={(v) => { setDraft(v); setError(null); }} />
+                    <Button variant="hero" onClick={async () => { if (await checkName()) setZone("play"); }}>Save name & choose a game</Button>
+                    {stats && <div className="rounded-xl border border-gold/30 bg-gold/5 p-5"><p className="kicker text-gold">{titleFor(stats.wins).name}</p><p className="mt-2 font-display text-xl font-bold">{stats.wins} wins · {stats.streak} win streak</p><p className="mt-1 text-sm text-muted-foreground">Best streak: {stats.best} · Saved on this device</p></div>}
+                    <Button asChild variant="arena" size="xl"><Link to="/friends"><Users /> Find & challenge friends <ArrowUpRight /></Link></Button>
+                  </div>}
+                  {zone === "rules" && <div className="mt-5 grid gap-3">
+                    <Rule icon={<Timer />} title="Beat the clock" text="10 players. 5 rounds. You have 20 seconds to type one English synonym each round." />
+                    <Rule icon={<Trophy />} title="Quality counts" text="Perfect: 30 points. Good: 20. Fair: 10. Off-target: 0." />
+                    <Rule icon={<Sparkles />} title="Find something special" text="A unique answer earns +10. Find the secret Golden Synonym for another +15!" />
+                    <Rule icon={<Settings2 />} title="Sound & fullscreen" text="Use the music and fullscreen buttons in the bottom-right corner. Music softens under game sounds." />
+                    <Button variant="hero" onClick={() => setZone("play")}><Gamepad2 /> Ready? Let's play</Button>
+                  </div>}
+                </div>
+              )}
+            </section>
+          </div>
+          <div className="cabinet-deck" aria-hidden="true"><div className="cabinet-stick"><i /></div><div className="cabinet-deck-buttons"><i /><i /><i /></div><span>PLAYER ONE</span></div>
+          <div className="cabinet-base" aria-hidden="true"><div className="cabinet-speaker" /><span>WORDS ARE YOUR WEAPON</span><div className="cabinet-coin"><i />FREE PLAY</div></div>
+        </div>
+        <p className="cabinet-help">{zone ? "BACK TO EXPLORE · ESC TO RETURN" : "CLICK A ZONE TO ZOOM IN"}</p>
       </main>
+      <ShareDialog open={!!challenge} onOpenChange={(o) => !o && setChallenge(null)} title="Challenge a Friend" description="Send this link. Your friend plays the same 5 words against the same 9 bots — then compare scores." text={challenge?.link ?? ""}>
+        <Button variant="arena" onClick={() => challenge && navigate({ to: "/play/bots", search: { seed: challenge.seed } })}><Bot /> Play these words now</Button>
+      </ShareDialog>
     </div>
   );
 }
 
 function ModeCard(props: { icon: React.ReactNode; title: string; text: string; cta: string; primary?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={props.onClick}
-      className={`group flex flex-col justify-between gap-6 rounded-2xl border p-5 text-left transition-all active:scale-[0.98] ${
-        props.primary
-          ? "border-primary bg-primary text-primary-foreground shadow-glow hover:brightness-105"
-          : "border-border bg-secondary/50 hover:border-primary/50 hover:bg-secondary"
-      }`}
-    >
-      <div>
-        <span
-          className={`inline-flex size-10 items-center justify-center rounded-xl ${
-            props.primary ? "bg-primary-foreground/10" : "bg-background/60 text-primary"
-          }`}
-        >
-          {props.icon}
-        </span>
-        <h2 className="mt-4 font-display text-2xl font-bold">{props.title}</h2>
-        <p className={`mt-1 text-sm ${props.primary ? "text-primary-foreground/75" : "text-muted-foreground"}`}>{props.text}</p>
-      </div>
-      <span className="font-display font-bold">
-        {props.cta} <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
-      </span>
-    </button>
-  );
+  return <button type="button" onClick={props.onClick} className={`cabinet-mode ${props.primary ? "cabinet-mode-primary" : ""}`}>
+    <span className="flex items-center gap-2 font-display text-lg font-bold">{props.icon}{props.title}</span>
+    <span className="text-sm opacity-75">{props.text}</span>
+    <span className="mt-2 text-sm font-bold">{props.cta} →</span>
+  </button>;
 }
 
 function Rule({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-surface/60 p-5">
-      <span className="text-primary">{icon}</span>
-      <h3 className="mt-3 font-display text-lg font-bold">{title}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-    </div>
-  );
+  return <div className="flex items-start gap-3 rounded-xl border border-primary/15 bg-surface/70 p-4"><span className="mt-1 shrink-0 text-primary">{icon}</span><div><h3 className="font-display text-lg font-bold">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{text}</p></div></div>;
 }

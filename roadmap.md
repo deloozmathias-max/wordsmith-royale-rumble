@@ -1,4 +1,5 @@
 # Current request
+- [x] Interactive neon arcade home: four clickable zones, camera zoom, Back/Escape, and all existing game links. Compilation review pending.
 - [x] Lightweight CSS 3D arena, raised interface, reactive lighting, action effects and podium. Compilation checked; visual/gameplay review left to the user (no browser or automated tests requested).
 - [x] Retro parallax background, prominent Play Again, richer Share Score, Golden Synonym bonus, and 25 extra target words.
 - [x] Daily Royale mode (same words for everyone each day, one try, own leaderboard tab, shareable result).
