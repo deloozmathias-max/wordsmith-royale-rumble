@@ -8,7 +8,7 @@ import { Check, ClipboardCopy, Crown, Flame, Zap, Loader2, RotateCcw, Sparkles, 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ShareDialog } from "@/components/game/ShareDialog";
-import { ScoreBurst } from "@/components/game/ArcadeEffects";
+import { ComboSparks, ScoreBurst } from "@/components/game/ArcadeEffects";
 import { useChallengeLink, useDailyLink } from "@/hooks/use-challenge-link";
 import { copyText } from "@/lib/clipboard";
 import { buildResultText, verdict } from "@/lib/game/challenge";
@@ -233,7 +233,7 @@ function TopBar({
       </div>
       <div className="text-right">
         <p className="kicker truncate">{name}</p>
-        <p className="tabular text-2xl font-bold text-primary">
+        <p key={score} className="score-rebound tabular text-2xl font-bold text-primary">
           {score}
           {target !== null && <span className="ml-1.5 text-sm font-semibold text-muted-foreground">/ {target} to beat</span>}
         </p>
@@ -456,7 +456,7 @@ function RoundStage(props: {
         </div>
         <ComboGauge combo={props.combo} />
         <p className="mt-8 text-sm text-muted-foreground">Type the best synonym for</p>
-        <h2 className="arcade-word animate-pop mt-2 break-words font-display text-6xl font-extrabold uppercase leading-none sm:text-8xl">
+        <h2 key={round} className="arcade-word word-rebound mt-2 break-words font-display text-6xl font-extrabold uppercase leading-none sm:text-8xl">
           {word}
         </h2>
 
@@ -472,7 +472,8 @@ function RoundStage(props: {
             )}
           </div>
         ) : (
-          <form onSubmit={submit} className="mx-auto mt-10 flex max-w-md flex-col gap-2 sm:flex-row">
+          <form onSubmit={submit} className={`synonym-console mx-auto mt-10 flex max-w-md flex-col gap-2 sm:flex-row ${props.combo >= 2 ? "synonym-console-charged" : ""}`}>
+            {props.combo >= 2 && <ComboSparks />}
             <input
               ref={inputRef}
               value={text}
@@ -682,6 +683,7 @@ function FinalStandings(props: {
       )}
 
       <div className="arcade-podium mx-auto mt-10 grid max-w-md grid-cols-3 items-end gap-3">
+        <div className="podium-lights" aria-hidden="true"><i /><i /></div>
         {order.map((idx) => {
           const p = podium[idx];
           if (!p) return <div key={idx} />;

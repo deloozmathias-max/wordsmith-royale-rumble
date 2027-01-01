@@ -1,4 +1,5 @@
 # Current request
+- [x] Animated Canvas starfield and neon portal, mouse-driven depth/reflections, charged input sparks, richer bursts and spotlight/confetti podium. Visual review left to the user.
 - [x] Interactive neon arcade home: four clickable zones, camera zoom, Back/Escape, and all existing game links. Compilation review pending.
 - [x] Lightweight CSS 3D arena, raised interface, reactive lighting, action effects and podium. Compilation checked; visual/gameplay review left to the user (no browser or automated tests requested).
 - [x] Retro parallax background, prominent Play Again, richer Share Score, Golden Synonym bonus, and 25 extra target words.
