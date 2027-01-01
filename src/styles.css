@@ -376,8 +376,8 @@
 
 /* Neon depth pass: all feedback is decorative and pointer-transparent. */
 .neon-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.cabinet-machine { transform: rotateX(calc(3deg + var(--tilt-x, 0deg))) rotateY(calc(-10deg + var(--tilt-y, 0deg))) scale(.9); filter: drop-shadow(28px 45px 28px var(--arena-shadow)); }
-.cabinet-machine.cabinet-zoomed { transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1); }
+.cabinet-machine { transform: rotateY(-16deg); filter: none; }
+.cabinet-machine.cabinet-zoomed { transform: rotateY(-5deg); }
 .cabinet-marquee, .cabinet-bezel, .cabinet-base { background-image: radial-gradient(ellipse at var(--shine-x, 35%) var(--shine-y, 20%), color-mix(in oklch, var(--foreground) 10%, transparent), transparent 55%), linear-gradient(115deg, var(--secondary), var(--background) 70%, var(--surface)); }
 .cabinet-marquee { box-shadow: inset 0 3px 0 color-mix(in oklch, var(--foreground) 30%, transparent), inset 0 -4px 0 var(--arena-shadow), 0 0 32px color-mix(in oklch, var(--primary) 22%, transparent), 0 8px 16px var(--arena-shadow); }
 .cabinet-screen { box-shadow: inset 0 8px 26px 8px var(--arena-shadow), inset 0 -2px 0 color-mix(in oklch, var(--foreground) 12%, transparent), 0 0 0 5px var(--background), 0 0 0 7px var(--border), 0 12px 22px -8px var(--arena-shadow); }
@@ -433,4 +433,54 @@
   .score-rebound, .word-rebound, .arcade-stage > .animate-pop, .arcade-urgent::after, .podium-lights i, .synonym-console-charged::before { animation: none !important; }
   .combo-sparks, .burst-flash, .burst-rings { display: none; }
   .word-rebound { opacity: 1; }
+}
+
+/* Physical cabinet: rigid panels, fixed footing, camera-only approach. */
+.cabinet-world { padding-bottom: 100px; perspective: 1800px; }
+.cabinet-camera { position: relative; width: min(100%, 600px); margin: 36px auto 0; perspective: 1800px; transform-origin: 50% 100%; transition: transform .85s cubic-bezier(.22,1,.36,1); }
+.cabinet-camera-close { transform: scale(1.06); }
+.cabinet-machine, .cabinet-machine.cabinet-zoomed { width: 100%; margin: 0; transform-origin: 50% 100%; transform-style: preserve-3d; filter: none; }
+.cabinet-machine { transform: rotateY(-16deg); }
+.cabinet-machine.cabinet-zoomed { transform: rotateY(-5deg); }
+.cabinet-side { inset: 0 auto 0 100%; width: 130px; transform: rotateY(90deg); transform-origin: left center; border: 4px solid var(--secondary); border-radius: 14px 10px 0 0; background: linear-gradient(105deg, var(--surface), var(--background) 70%); box-shadow: inset 8px 0 0 var(--border), inset -6px 0 0 var(--arena-shadow); }
+.cabinet-side::after { content: ""; position: absolute; inset: 24px 18px 20px; border: 2px solid var(--arena-violet); border-radius: 20px 20px 4px 4px; background: linear-gradient(155deg, transparent 35%, color-mix(in oklch, var(--primary) 15%, transparent) 36% 40%, transparent 41% 65%, color-mix(in oklch, var(--arena-violet) 20%, transparent) 66% 70%, transparent 71%); box-shadow: 0 0 12px color-mix(in oklch, var(--arena-violet) 25%, transparent); }
+.cabinet-side span { top: 26%; left: 48px; opacity: .75; font-size: 22px; letter-spacing: .12em; }
+.cabinet-side-left { left: 0; transform: rotateY(90deg); background: linear-gradient(90deg, var(--background), var(--secondary)); }
+.cabinet-roof { position: absolute; top: 0; left: 0; width: 100%; height: 130px; transform: rotateX(-90deg); transform-origin: center top; background: linear-gradient(var(--secondary), var(--background)); border: 4px solid var(--border); }
+.cabinet-marquee { transform: translateZ(24px); border-radius: 12px 12px 3px 3px; border-width: 5px; box-shadow: inset 0 3px 0 color-mix(in oklch, var(--foreground) 25%, transparent), inset 0 -7px 0 var(--arena-shadow), 0 14px 18px -8px var(--arena-shadow), 0 0 20px color-mix(in oklch, var(--primary) 15%, transparent); }
+.cabinet-marquee::before { content: ""; position: absolute; top: -5px; left: -5px; right: -5px; height: 24px; transform: rotateX(-90deg); transform-origin: center top; background: var(--secondary); border: 2px solid var(--border); }
+.cabinet-bezel { border-inline-width: 8px; padding: 28px; box-shadow: inset 12px 0 12px var(--arena-shadow), inset -12px 0 12px var(--arena-shadow), inset 0 20px 24px var(--arena-shadow); }
+.cabinet-screen { border-width: 5px; border-radius: 28px; box-shadow: inset 0 12px 28px 10px var(--arena-shadow), 0 0 0 7px var(--background), 0 0 0 11px var(--secondary), 0 0 0 13px var(--border); }
+.cabinet-screen::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; background: linear-gradient(125deg, color-mix(in oklch, var(--foreground) 8%, transparent), transparent 28% 70%, color-mix(in oklch, var(--foreground) 3%, transparent)); box-shadow: inset 0 2px 3px color-mix(in oklch, var(--foreground) 25%, transparent); }
+.cabinet-deck { height: 110px; margin-inline: -18px; transform: translateZ(48px) rotateX(12deg); border-radius: 5px; border-width: 4px; border-bottom-width: 8px; background: linear-gradient(165deg, var(--border), var(--secondary) 18%, var(--surface) 65%, var(--background)); box-shadow: inset 0 3px 0 color-mix(in oklch, var(--foreground) 20%, transparent), 0 26px 22px -15px var(--arena-shadow); }
+.cabinet-deck::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -38px; height: 30px; background: linear-gradient(var(--secondary), var(--background)); border: 4px solid var(--border); border-top: 2px solid var(--arena-cyan); transform: rotateX(-12deg); transform-origin: top; }
+.cabinet-stick { top: 30px; box-shadow: 0 3px 0 var(--border), inset 0 4px 8px var(--arena-shadow), 8px 12px 12px var(--arena-shadow); }
+.cabinet-stick::before { background: linear-gradient(90deg, var(--muted-foreground), var(--foreground), var(--silver)); height: 38px; }
+.cabinet-stick i { top: -30px; width: 36px; height: 36px; box-shadow: inset -6px -7px 8px color-mix(in oklch, var(--arena-shadow) 65%, transparent), inset 3px 3px 4px color-mix(in oklch, var(--foreground) 45%, transparent), 8px 16px 12px var(--arena-shadow); }
+.cabinet-deck-buttons { top: 30px; }
+.cabinet-base { height: 170px; padding-top: 42px; border-inline-width: 8px; border-radius: 0; background: linear-gradient(105deg, var(--surface), var(--background) 60%); box-shadow: inset 0 30px 25px -15px var(--arena-shadow), inset 7px 0 0 var(--border); }
+.cabinet-coin { border: 3px solid var(--border); border-radius: 4px; background: var(--background); box-shadow: inset 2px 3px 6px var(--arena-shadow), 3px 4px 0 var(--arena-shadow); }
+.cabinet-coin i { height: 7px; box-shadow: inset 0 2px 3px var(--arena-shadow), 0 1px 0 var(--border); }
+.cabinet-plinth { position: relative; height: 26px; margin-inline: -7px; border: 3px solid var(--border); border-bottom: 8px solid var(--arena-shadow); background: linear-gradient(var(--secondary), var(--background)); transform: translateZ(8px); }
+.cabinet-platform { z-index: -1; bottom: -96px; left: 50%; width: 145%; height: 240px; border-radius: 0; border: none; transform: translateX(-50%) rotateX(65deg); background: repeating-linear-gradient(90deg, transparent 0 59px, color-mix(in oklch, var(--primary) 18%, transparent) 60px 61px), repeating-linear-gradient(0deg, transparent 0 59px, color-mix(in oklch, var(--primary) 18%, transparent) 60px 61px), radial-gradient(ellipse, var(--surface), transparent 70%); box-shadow: none; pointer-events: none; }
+.cabinet-contact { position: absolute; top: 18%; left: 14%; width: 72%; height: 62%; border-radius: 30%; background: var(--arena-shadow); box-shadow: 0 0 20px 18px var(--arena-shadow); }
+.cabinet-floor-reflection { position: absolute; inset: 45% 18% -12%; background: linear-gradient(color-mix(in oklch, var(--primary) 18%, transparent), transparent); filter: blur(12px); }
+.cabinet-help, .cabinet-world-close .cabinet-help { margin-top: 62px; }
+@media (max-width: 640px) {
+  .cabinet-world { padding: 20px 28px 75px; }
+  .cabinet-camera { margin-top: 22px; }
+  .cabinet-camera-close { transform: none; }
+  .cabinet-machine { transform: rotateY(-9deg); }
+  .cabinet-machine.cabinet-zoomed { transform: rotateY(-2deg); }
+  .cabinet-side, .cabinet-roof { width: 70px; }
+  .cabinet-roof { width: 100%; height: 70px; }
+  .cabinet-side span { display: none; }
+  .cabinet-bezel { padding: 15px; border-inline-width: 5px; }
+  .cabinet-base { height: 125px; padding: 32px 14px 15px; }
+  .cabinet-deck { margin-inline: -8px; }
+  .cabinet-help, .cabinet-world-close .cabinet-help { margin-top: 45px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cabinet-camera, .cabinet-camera-close { transform: none; transition: none; }
+  .cabinet-machine, .cabinet-machine.cabinet-zoomed { transform: rotateY(-5deg); transition: none; }
 }

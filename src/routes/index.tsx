@@ -93,9 +93,12 @@ function Home() {
     <div className="cabinet-home min-h-screen">
       <main className={`cabinet-world ${zone ? "cabinet-world-close" : ""}`}>
         <div className="cabinet-status"><span className="cabinet-live" /> SYNONYM ROYALE <span>FREE TO PLAY · NO SIGN-UP</span></div>
-        <div className="cabinet-platform" aria-hidden="true" />
+        <div className={`cabinet-camera ${zone ? "cabinet-camera-close" : ""}`}>
+        <div className="cabinet-platform" aria-hidden="true"><div className="cabinet-contact" /><div className="cabinet-floor-reflection" /></div>
         <div className={`cabinet-machine ${zone ? "cabinet-zoomed" : ""}`}>
-          <div className="cabinet-side" aria-hidden="true"><span>SR</span></div>
+          <div className="cabinet-side cabinet-side-right" aria-hidden="true"><span>SR · WORD BATTLE</span></div>
+          <div className="cabinet-side cabinet-side-left" aria-hidden="true"><span>SYNONYM ROYALE</span></div>
+          <div className="cabinet-roof" aria-hidden="true" />
           <div className="cabinet-marquee">
             <p className="kicker">THE WORD BATTLE ARCADE</p>
             <h1>SYNONYM <span>ROYALE</span></h1>
@@ -157,6 +160,8 @@ function Home() {
           </div>
           <div className="cabinet-deck" aria-hidden="true"><div className="cabinet-stick"><i /></div><div className="cabinet-deck-buttons"><i /><i /><i /></div><span>PLAYER ONE</span></div>
           <div className="cabinet-base" aria-hidden="true"><div className="cabinet-speaker" /><span>WORDS ARE YOUR WEAPON</span><div className="cabinet-coin"><i />FREE PLAY</div></div>
+          <div className="cabinet-plinth" aria-hidden="true" />
+        </div>
         </div>
         <p className="cabinet-help">{zone ? "BACK TO EXPLORE · ESC TO RETURN" : "CLICK A ZONE TO ZOOM IN"}</p>
       </main>
